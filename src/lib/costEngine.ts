@@ -1,0 +1,120 @@
+import { Ingredient, Recipe, MenuItem, IngredientCostBreakdown, CostBreakdown, RecipeComponent } from '@/types/restaurant';
+
+export function getIngredientCost(ingredient: Ingredient): IngredientCostBreakdown {
+  const baseCostPerUnit = ingredient.purchasePrice / ingredient.purchaseQuantity;
+  const costPerUsableUnit = ingredient.purchasePrice / ingredient.usableQuantity;
+  const wastagePercentage = ((ingredient.purchaseQuantity - ingredient.usableQuantity) / ingredient.purchaseQuantity) * 100;
+  const wastageLoss = ingredient.purchasePrice - (baseCostPerUnit * ingredient.usableQuantity);
+
+  return { baseCostPerUnit, costPerUsableUnit, wastagePercentage, wastageLoss };
+}
+
+export function getRecipeCost(
+  recipe: Recipe,
+  ingredients: Ingredient[],
+  recipes: Recipe[],
+  visited: Set<string> = new Set()
+): CostBreakdown {
+  if (visited.has(recipe.id)) {
+    return { totalCost: 0, componentCosts: [], wastageLoss: 0 };
+  }
+  visited.add(recipe.id);
+
+  let totalCost = 0;
+  let wastageLoss = 0;
+  const componentCosts: CostBreakdown['componentCosts'] = [];
+
+  for (const comp of recipe.components) {
+    if (comp.type === 'ingredient') {
+      const ing = ingredients.find(i => i.id === comp.id);
+      if (ing) {
+        const costs = getIngredientCost(ing);
+        const cost = costs.costPerUsableUnit * comp.quantity;
+        const waste = costs.wastageLoss * (comp.quantity / ing.usableQuantity);
+        totalCost += cost;
+        wastageLoss += waste;
+        componentCosts.push({ name: ing.name, cost, quantity: comp.quantity, unit: ing.unit });
+      }
+    } else {
+      const subRecipe = recipes.find(r => r.id === comp.id);
+      if (subRecipe) {
+        const subCost = getRecipeCost(subRecipe, ingredients, recipes, new Set(visited));
+        const costPerUnit = subCost.totalCost / subRecipe.yieldQuantity;
+        const cost = costPerUnit * comp.quantity;
+        totalCost += cost;
+        wastageLoss += subCost.wastageLoss * (comp.quantity / subRecipe.yieldQuantity);
+        componentCosts.push({ name: subRecipe.name, cost, quantity: comp.quantity, unit: subRecipe.yieldUnit });
+      }
+    }
+  }
+
+  return { totalCost, componentCosts, wastageLoss };
+}
+
+export function getMenuItemCost(
+  item: MenuItem,
+  ingredients: Ingredient[],
+  recipes: Recipe[]
+): CostBreakdown {
+  let totalCost = 0;
+  let wastageLoss = 0;
+  const componentCosts: CostBreakdown['componentCosts'] = [];
+
+  for (const comp of item.components) {
+    if (comp.type === 'ingredient') {
+      const ing = ingredients.find(i => i.id === comp.id);
+      if (ing) {
+        const costs = getIngredientCost(ing);
+        const cost = costs.costPerUsableUnit * comp.quantity;
+        const waste = costs.wastageLoss * (comp.quantity / ing.usableQuantity);
+        totalCost += cost;
+        wastageLoss += waste;
+        componentCosts.push({ name: ing.name, cost, quantity: comp.quantity, unit: ing.unit });
+      }
+    } else {
+      const recipe = recipes.find(r => r.id === comp.id);
+      if (recipe) {
+        const recipeCost = getRecipeCost(recipe, ingredients, recipes);
+        const costPerUnit = recipeCost.totalCost / recipe.yieldQuantity;
+        const cost = costPerUnit * comp.quantity;
+        totalCost += cost;
+        wastageLoss += recipeCost.wastageLoss * (comp.quantity / recipe.yieldQuantity);
+        componentCosts.push({ name: recipe.name, cost, quantity: comp.quantity, unit: recipe.yieldUnit });
+      }
+    }
+  }
+
+  return { totalCost, componentCosts, wastageLoss };
+}
+
+export function formatCurrency(value: number): string {
+  return `$${value.toFixed(2)}`;
+}
+
+export function formatPercentage(value: number): string {
+  return `${value.toFixed(1)}%`;
+}
+
+export function exportToCSV(data: Record<string, unknown>[], filename: string) {
+  if (data.length === 0) return;
+  const headers = Object.keys(data[0]);
+  const csv = [
+    headers.join(','),
+    ...data.map(row => headers.map(h => JSON.stringify(row[h] ?? '')).join(','))
+  ].join('\n');
+  downloadFile(csv, `${filename}.csv`, 'text/csv');
+}
+
+export function exportToJSON(data: unknown, filename: string) {
+  downloadFile(JSON.stringify(data, null, 2), `${filename}.json`, 'application/json');
+}
+
+function downloadFile(content: string, filename: string, type: string) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
