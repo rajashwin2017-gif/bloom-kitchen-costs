@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAppState } from '@/context/AppContext';
 import { getIngredientCost, formatCurrency, formatPercentage, exportToCSV } from '@/lib/costEngine';
-import { Plus, Trash2, Download, Edit2, X, Check } from 'lucide-react';
+import { Plus, Trash2, Download, X, Check, Edit2 } from 'lucide-react';
 import { Ingredient, Unit } from '@/types/restaurant';
 
 const UNITS: Unit[] = ['kg', 'g', 'litre', 'ml', 'piece'];
@@ -10,6 +10,7 @@ export default function IngredientsPage() {
   const { ingredients, addIngredient, updateIngredient, deleteIngredient } = useAppState();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', unit: 'kg' as Unit, purchaseQuantity: '', purchasePrice: '', usableQuantity: '', stock: '', lowStockThreshold: '' });
 
   const resetForm = () => {
@@ -20,19 +21,15 @@ export default function IngredientsPage() {
 
   const handleSubmit = () => {
     const data = {
-      name: form.name,
-      unit: form.unit,
+      name: form.name, unit: form.unit,
       purchaseQuantity: parseFloat(form.purchaseQuantity) || 0,
       purchasePrice: parseFloat(form.purchasePrice) || 0,
       usableQuantity: parseFloat(form.usableQuantity) || 0,
       stock: parseFloat(form.stock) || 0,
       lowStockThreshold: parseFloat(form.lowStockThreshold) || 0,
     };
-    if (editingId) {
-      updateIngredient(editingId, data);
-    } else {
-      addIngredient(data);
-    }
+    if (editingId) updateIngredient(editingId, data);
+    else addIngredient(data);
     resetForm();
   };
 
@@ -55,116 +52,128 @@ export default function IngredientsPage() {
   };
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <div className="animate-fade-in space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Ingredients</h1>
-          <p className="text-sm text-muted-foreground mt-1">{ingredients.length} ingredients tracked</p>
+          <h1 className="text-3xl font-semibold tracking-tight">Ingredients</h1>
+          <p className="text-sm text-muted-foreground mt-1">{ingredients.length} tracked</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={handleExport} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted transition-colors">
+          <button onClick={handleExport} className="btn-secondary">
             <Download className="h-4 w-4" /> Export
           </button>
-          <button onClick={() => { resetForm(); setShowForm(true); }} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90 transition-opacity">
-            <Plus className="h-4 w-4" /> Add Ingredient
+          <button onClick={() => { resetForm(); setShowForm(true); }} className="btn-primary">
+            <Plus className="h-4 w-4" /> Add
           </button>
         </div>
       </div>
 
-      {/* Add/Edit Form */}
+      {/* Form */}
       {showForm && (
-        <div className="stat-card animate-fade-in">
-          <div className="flex justify-between items-center mb-4">
+        <div className="stat-card animate-slide-up">
+          <div className="flex justify-between items-center mb-5">
             <h3 className="text-sm font-semibold">{editingId ? 'Edit Ingredient' : 'New Ingredient'}</h3>
-            <button onClick={resetForm} className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+            <button onClick={resetForm} className="text-muted-foreground hover:text-foreground transition-colors"><X className="h-4 w-4" /></button>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="col-span-2">
-              <label className="text-xs font-medium text-muted-foreground">Name</label>
-              <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm" placeholder="e.g. Onion" />
+              <label className="form-label">Name</label>
+              <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="form-input" placeholder="e.g. Onion" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Unit</label>
-              <select value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value as Unit })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm">
+              <label className="form-label">Unit</label>
+              <select value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value as Unit })} className="form-input">
                 {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Purchase Qty</label>
-              <input type="number" step="any" value={form.purchaseQuantity} onChange={e => setForm({ ...form, purchaseQuantity: e.target.value })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+              <label className="form-label">Purchase Qty</label>
+              <input type="number" step="any" value={form.purchaseQuantity} onChange={e => setForm({ ...form, purchaseQuantity: e.target.value })} className="form-input" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Purchase Price ($)</label>
-              <input type="number" step="any" value={form.purchasePrice} onChange={e => setForm({ ...form, purchasePrice: e.target.value })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+              <label className="form-label">Purchase Price</label>
+              <input type="number" step="any" value={form.purchasePrice} onChange={e => setForm({ ...form, purchasePrice: e.target.value })} className="form-input" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Usable Qty</label>
-              <input type="number" step="any" value={form.usableQuantity} onChange={e => setForm({ ...form, usableQuantity: e.target.value })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+              <label className="form-label">Usable Qty</label>
+              <input type="number" step="any" value={form.usableQuantity} onChange={e => setForm({ ...form, usableQuantity: e.target.value })} className="form-input" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Stock</label>
-              <input type="number" step="any" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+              <label className="form-label">Stock</label>
+              <input type="number" step="any" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} className="form-input" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Low Stock Alert</label>
-              <input type="number" step="any" value={form.lowStockThreshold} onChange={e => setForm({ ...form, lowStockThreshold: e.target.value })} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+              <label className="form-label">Low Stock Alert</label>
+              <input type="number" step="any" value={form.lowStockThreshold} onChange={e => setForm({ ...form, lowStockThreshold: e.target.value })} className="form-input" />
             </div>
           </div>
-          <div className="mt-4 flex justify-end">
-            <button onClick={handleSubmit} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90">
+          <div className="mt-5 flex justify-end">
+            <button onClick={handleSubmit} className="btn-primary">
               <Check className="h-4 w-4" /> {editingId ? 'Update' : 'Save'}
             </button>
           </div>
         </div>
       )}
 
-      {/* Table */}
-      <div className="stat-card overflow-x-auto">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Unit</th>
-              <th className="text-right">Purchase Qty</th>
-              <th className="text-right">Price</th>
-              <th className="text-right">Usable Qty</th>
-              <th className="text-right">Wastage</th>
-              <th className="text-right">Cost/Usable Unit</th>
-              <th className="text-right">Stock</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {ingredients.map(ing => {
-              const c = getIngredientCost(ing);
-              const lowStock = ing.stock <= ing.lowStockThreshold;
-              return (
-                <tr key={ing.id}>
-                  <td className="font-medium">{ing.name}</td>
-                  <td className="text-muted-foreground">{ing.unit}</td>
-                  <td className="text-right financial-number">{ing.purchaseQuantity}</td>
-                  <td className="text-right financial-number">{formatCurrency(ing.purchasePrice)}</td>
-                  <td className="text-right financial-number">{ing.usableQuantity}</td>
-                  <td className="text-right">
-                    <span className={c.wastagePercentage > 15 ? 'badge-warning' : c.wastagePercentage > 0 ? 'badge-success' : ''}>
+      {/* Card List */}
+      <div className="space-y-3">
+        {ingredients.map(ing => {
+          const c = getIngredientCost(ing);
+          const lowStock = ing.stock <= ing.lowStockThreshold;
+          const expanded = expandedId === ing.id;
+          return (
+            <div key={ing.id} className="stat-card cursor-pointer" onClick={() => setExpandedId(expanded ? null : ing.id)}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div>
+                    <p className="text-sm font-medium">{ing.name}</p>
+                    <p className="text-xs text-muted-foreground">{ing.unit} · {lowStock ? <span className="text-[hsl(var(--loss))]">Low stock</span> : `${ing.stock} in stock`}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="financial-number text-sm font-semibold">{formatCurrency(c.costPerUsableUnit)}</p>
+                    <p className="text-[11px] text-muted-foreground">per {ing.unit}</p>
+                  </div>
+                  {c.wastagePercentage > 0 && (
+                    <span className={c.wastagePercentage > 15 ? 'badge-warning' : 'badge-success'}>
                       {formatPercentage(c.wastagePercentage)}
                     </span>
-                  </td>
-                  <td className="text-right financial-number font-medium">{formatCurrency(c.costPerUsableUnit)}</td>
-                  <td className="text-right">
-                    <span className={lowStock ? 'badge-danger' : ''}>{ing.stock} {ing.unit}</span>
-                  </td>
-                  <td className="text-right">
-                    <div className="flex gap-1 justify-end">
-                      <button onClick={() => startEdit(ing)} className="p-1.5 rounded hover:bg-muted"><Edit2 className="h-3.5 w-3.5 text-muted-foreground" /></button>
-                      <button onClick={() => deleteIngredient(ing.id)} className="p-1.5 rounded hover:bg-destructive/10"><Trash2 className="h-3.5 w-3.5 text-destructive" /></button>
+                  )}
+                </div>
+              </div>
+
+              {expanded && (
+                <div className="mt-4 pt-4 border-t animate-fade-in" onClick={e => e.stopPropagation()}>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Purchase Qty</p>
+                      <p className="font-medium financial-number">{ing.purchaseQuantity} {ing.unit}</p>
                     </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Usable Qty</p>
+                      <p className="font-medium financial-number">{ing.usableQuantity} {ing.unit}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Wastage</p>
+                      <p className="font-medium financial-number">{formatPercentage(c.wastagePercentage)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Cost / Usable Unit</p>
+                      <p className="font-semibold financial-number text-lg" style={{ color: 'hsl(var(--foreground))' }}>{formatCurrency(c.costPerUsableUnit)}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-4 justify-end">
+                    <button onClick={() => startEdit(ing)} className="btn-secondary text-xs px-3 py-1.5"><Edit2 className="h-3 w-3" /> Edit</button>
+                    <button onClick={() => deleteIngredient(ing.id)} className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-destructive/5" style={{ borderColor: 'hsl(var(--destructive) / 0.2)', color: 'hsl(var(--destructive))' }}>
+                      <Trash2 className="h-3 w-3" /> Delete
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

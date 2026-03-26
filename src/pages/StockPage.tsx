@@ -9,7 +9,6 @@ export default function StockPage() {
   const [qty, setQty] = useState('');
   const [adjustType, setAdjustType] = useState<'add' | 'deduct' | 'manual'>('add');
   const [reason, setReason] = useState('');
-
   const [sellItemId, setSellItemId] = useState('');
   const [sellQty, setSellQty] = useState('1');
 
@@ -28,17 +27,17 @@ export default function StockPage() {
   const lowStockItems = ingredients.filter(i => i.stock <= i.lowStockThreshold);
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <div className="animate-fade-in space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Stock Management</h1>
-        <p className="text-sm text-muted-foreground mt-1">Track and adjust ingredient stock levels</p>
+        <h1 className="text-3xl font-semibold tracking-tight">Stock</h1>
+        <p className="text-sm text-muted-foreground mt-1">Ingredient levels & adjustments</p>
       </div>
 
       {lowStockItems.length > 0 && (
-        <div className="rounded-xl border-2 border-wastage/30 p-4" style={{ background: 'hsl(var(--warning) / 0.05)' }}>
-          <div className="flex items-center gap-2 mb-2">
-            <AlertTriangle className="h-4 w-4 text-wastage" />
-            <span className="text-sm font-semibold">Low Stock Alerts</span>
+        <div className="rounded-2xl border p-5" style={{ borderColor: 'hsl(var(--warning) / 0.3)', background: 'hsl(var(--warning) / 0.04)' }}>
+          <div className="flex items-center gap-2 mb-3">
+            <AlertTriangle className="h-4 w-4" style={{ color: 'hsl(var(--warning))' }} />
+            <span className="text-sm font-semibold">Low Stock</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {lowStockItems.map(i => (
@@ -48,22 +47,21 @@ export default function StockPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Stock Adjustment */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="stat-card">
-          <h3 className="text-sm font-semibold mb-4">Stock Adjustment</h3>
-          <div className="space-y-3">
+          <h3 className="text-sm font-semibold mb-5">Adjust Stock</h3>
+          <div className="space-y-4">
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Ingredient</label>
-              <select value={selectedIng} onChange={e => setSelectedIng(e.target.value)} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm">
-                <option value="">Select...</option>
+              <label className="form-label">Ingredient</label>
+              <select value={selectedIng} onChange={e => setSelectedIng(e.target.value)} className="form-input">
+                <option value="">Select…</option>
                 {ingredients.map(i => <option key={i.id} value={i.id}>{i.name} ({i.stock} {i.unit})</option>)}
               </select>
             </div>
             <div className="flex gap-2">
               {(['add', 'deduct', 'manual'] as const).map(t => (
                 <button key={t} onClick={() => setAdjustType(t)}
-                  className={`flex-1 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${adjustType === t ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}>
+                  className={`flex-1 rounded-xl border px-3 py-2.5 text-xs font-medium transition-all duration-150 ${adjustType === t ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted'}`}>
                   {t === 'add' && <Plus className="h-3 w-3 inline mr-1" />}
                   {t === 'deduct' && <Minus className="h-3 w-3 inline mr-1" />}
                   {t === 'manual' && <RotateCcw className="h-3 w-3 inline mr-1" />}
@@ -72,87 +70,82 @@ export default function StockPage() {
               ))}
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">{adjustType === 'manual' ? 'Set to' : 'Quantity'}</label>
-              <input type="number" step="any" value={qty} onChange={e => setQty(e.target.value)} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+              <label className="form-label">{adjustType === 'manual' ? 'Set to' : 'Quantity'}</label>
+              <input type="number" step="any" value={qty} onChange={e => setQty(e.target.value)} className="form-input" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Reason</label>
-              <input value={reason} onChange={e => setReason(e.target.value)} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm" placeholder="Optional" />
+              <label className="form-label">Reason</label>
+              <input value={reason} onChange={e => setReason(e.target.value)} className="form-input" placeholder="Optional" />
             </div>
-            <button onClick={handleAdjust} className="w-full rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90">Apply</button>
+            <button onClick={handleAdjust} className="btn-primary w-full">Apply</button>
           </div>
         </div>
 
-        {/* Sell Item */}
         <div className="stat-card">
-          <h3 className="text-sm font-semibold mb-4">Record Sale</h3>
-          <p className="text-xs text-muted-foreground mb-3">Automatically deducts ingredient stock</p>
-          <div className="space-y-3">
+          <h3 className="text-sm font-semibold mb-5">Record Sale</h3>
+          <p className="text-xs text-muted-foreground mb-4">Automatically deducts stock</p>
+          <div className="space-y-4">
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Menu Item</label>
-              <select value={sellItemId} onChange={e => setSellItemId(e.target.value)} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm">
-                <option value="">Select...</option>
+              <label className="form-label">Menu Item</label>
+              <select value={sellItemId} onChange={e => setSellItemId(e.target.value)} className="form-input">
+                <option value="">Select…</option>
                 {menuItems.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Quantity</label>
-              <input type="number" value={sellQty} onChange={e => setSellQty(e.target.value)} className="mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+              <label className="form-label">Quantity</label>
+              <input type="number" value={sellQty} onChange={e => setSellQty(e.target.value)} className="form-input" />
             </div>
-            <button onClick={handleSell} className="w-full rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90">Record Sale</button>
+            <button onClick={handleSell} className="btn-primary w-full">Record Sale</button>
           </div>
         </div>
       </div>
 
-      {/* Current Stock Levels */}
-      <div className="stat-card overflow-x-auto">
-        <h3 className="text-sm font-semibold mb-4">Current Stock Levels</h3>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Ingredient</th>
-              <th className="text-right">Stock</th>
-              <th className="text-right">Low Threshold</th>
-              <th className="text-right">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ingredients.map(i => {
-              const low = i.stock <= i.lowStockThreshold;
-              return (
-                <tr key={i.id}>
-                  <td className="font-medium">{i.name}</td>
-                  <td className="text-right financial-number">{i.stock} {i.unit}</td>
-                  <td className="text-right financial-number text-muted-foreground">{i.lowStockThreshold} {i.unit}</td>
-                  <td className="text-right">
-                    <span className={low ? 'badge-danger' : 'badge-success'}>{low ? 'Low' : 'OK'}</span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      {/* Stock Levels */}
+      <div className="stat-card">
+        <h3 className="text-sm font-semibold mb-5">Current Levels</h3>
+        <div className="space-y-3">
+          {ingredients.map(i => {
+            const low = i.stock <= i.lowStockThreshold;
+            const pct = i.lowStockThreshold > 0 ? Math.min(100, (i.stock / (i.lowStockThreshold * 3)) * 100) : 100;
+            return (
+              <div key={i.id} className="flex items-center gap-4">
+                <span className="text-sm font-medium w-28 truncate">{i.name}</span>
+                <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${pct}%`,
+                      background: low ? 'hsl(var(--loss))' : 'hsl(var(--profit))',
+                    }}
+                  />
+                </div>
+                <span className={`text-xs font-medium financial-number w-20 text-right ${low ? 'text-[hsl(var(--loss))]' : ''}`}>
+                  {i.stock} {i.unit}
+                </span>
+                <span className={`text-xs w-8 text-center ${low ? 'badge-danger' : 'badge-success'}`}>{low ? 'Low' : 'OK'}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Recent Adjustments */}
+      {/* Recent Activity - collapsed by default */}
       {stockAdjustments.length > 0 && (
         <div className="stat-card">
-          <h3 className="text-sm font-semibold mb-4">Recent Adjustments</h3>
+          <h3 className="text-sm font-semibold mb-4">Recent Activity</h3>
           <div className="space-y-2">
-            {stockAdjustments.slice(-10).reverse().map(adj => {
+            {stockAdjustments.slice(-5).reverse().map(adj => {
               const ing = ingredients.find(i => i.id === adj.ingredientId);
               return (
-                <div key={adj.id} className="flex items-center justify-between text-sm border-b pb-2 last:border-0">
-                  <div>
-                    <span className="font-medium">{ing?.name ?? 'Unknown'}</span>
-                    <span className="text-muted-foreground ml-2">— {adj.reason}</span>
+                <div key={adj.id} className="flex items-center justify-between text-sm py-1.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-medium truncate">{ing?.name ?? 'Unknown'}</span>
+                    <span className="text-muted-foreground text-xs truncate">— {adj.reason}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`font-medium financial-number ${adj.type === 'add' ? 'text-profit' : adj.type === 'deduct' ? 'text-loss' : ''}`}>
-                      {adj.type === 'add' ? '+' : adj.type === 'deduct' ? '-' : '='}{adj.quantity}
-                    </span>
-                    <span className="text-xs text-muted-foreground">{new Date(adj.date).toLocaleTimeString()}</span>
-                  </div>
+                  <span className={`font-medium financial-number ${adj.type === 'add' ? 'text-[hsl(var(--profit))]' : adj.type === 'deduct' ? 'text-[hsl(var(--loss))]' : ''}`}>
+                    {adj.type === 'add' ? '+' : adj.type === 'deduct' ? '-' : '='}{adj.quantity}
+                  </span>
                 </div>
               );
             })}
