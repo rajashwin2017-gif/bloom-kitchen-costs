@@ -2,67 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=SF+Pro+Display:wght@300;400;500;600;700&display=swap');
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222 47% 11%;
+    --background: 0 0% 99%;
+    --foreground: 240 10% 4%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 240 10% 4%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 240 10% 4%;
 
-    --primary: 222 47% 11%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 240 6% 10%;
+    --primary-foreground: 0 0% 98%;
 
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
 
-    --muted: 210 20% 95%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
 
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 240 5% 96%;
+    --accent-foreground: 240 6% 10%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 152 69% 31%;
+    --success: 142 72% 29%;
     --success-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
 
-    --profit: 152 69% 31%;
-    --loss: 0 72% 51%;
+    --profit: 142 72% 29%;
+    --loss: 0 84% 60%;
     --wastage: 38 92% 50%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 222 47% 11%;
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
+    --ring: 240 6% 10%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
 
-    --sidebar-bg: 222 47% 11%;
-    --sidebar-fg: 213 31% 91%;
-    --sidebar-muted: 215 16% 47%;
+    --sidebar-bg: 240 6% 7%;
+    --sidebar-fg: 240 5% 85%;
+    --sidebar-muted: 240 4% 50%;
     --sidebar-active: 217 91% 60%;
-    --sidebar-hover: 222 47% 15%;
+    --sidebar-hover: 240 6% 12%;
 
-    --sidebar-background: 222 47% 11%;
-    --sidebar-foreground: 213 31% 91%;
+    --sidebar-background: 240 6% 7%;
+    --sidebar-foreground: 240 5% 85%;
     --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222 47% 15%;
-    --sidebar-accent-foreground: 213 31% 91%;
-    --sidebar-border: 222 47% 18%;
+    --sidebar-accent: 240 6% 12%;
+    --sidebar-accent-foreground: 240 5% 85%;
+    --sidebar-border: 240 6% 14%;
     --sidebar-ring: 217 91% 60%;
 
-    --font-display: 'Inter', system-ui, sans-serif;
-    --font-mono: 'SF Mono', 'Fira Code', monospace;
+    --font-display: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Menlo', monospace;
   }
 
   * {
@@ -72,6 +72,28 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 }
 
@@ -83,11 +105,15 @@
   }
 
   .stat-card {
-    @apply bg-card rounded-xl border p-6 transition-shadow hover:shadow-md;
+    @apply bg-card rounded-2xl border p-6 transition-all duration-200;
+  }
+
+  .stat-card:hover {
+    box-shadow: 0 1px 3px 0 hsl(var(--foreground) / 0.04), 0 1px 2px -1px hsl(var(--foreground) / 0.04);
   }
 
   .sidebar-link {
-    @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors;
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-150;
     color: hsl(var(--sidebar-fg));
   }
 
@@ -105,36 +131,91 @@
   }
 
   .data-table th {
-    @apply text-left font-medium text-muted-foreground py-3 px-4 border-b;
+    @apply text-left font-medium text-muted-foreground py-3 px-4 text-xs uppercase tracking-wider;
+    border-bottom: 1px solid hsl(var(--border));
   }
 
   .data-table td {
-    @apply py-3 px-4 border-b;
+    @apply py-3.5 px-4;
+    border-bottom: 1px solid hsl(var(--border) / 0.5);
+  }
+
+  .data-table tr {
+    @apply transition-colors duration-100;
   }
 
   .data-table tr:hover td {
-    @apply bg-muted/50;
+    @apply bg-muted/30;
   }
 
   .badge-success {
-    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
-    background: hsl(var(--success) / 0.1);
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    background: hsl(var(--success) / 0.08);
     color: hsl(var(--success));
   }
 
   .badge-warning {
-    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
-    background: hsl(var(--warning) / 0.1);
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    background: hsl(var(--warning) / 0.08);
     color: hsl(var(--warning));
   }
 
   .badge-danger {
-    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
-    background: hsl(var(--destructive) / 0.1);
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    background: hsl(var(--destructive) / 0.08);
     color: hsl(var(--destructive));
   }
 
   .cost-panel {
-    @apply bg-card border rounded-xl p-6 sticky top-6;
+    @apply bg-card border rounded-2xl p-6 sticky top-6;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all duration-150;
+  }
+
+  .btn-primary:hover {
+    opacity: 0.88;
+  }
+
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all duration-150;
+  }
+
+  .btn-secondary:hover {
+    @apply bg-muted;
+  }
+
+  .btn-secondary:active {
+    transform: scale(0.98);
+  }
+
+  .form-input {
+    @apply w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm transition-all duration-150 outline-none;
+  }
+
+  .form-input:focus {
+    border-color: hsl(var(--ring));
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.06);
+  }
+
+  .form-label {
+    @apply text-xs font-medium text-muted-foreground mb-1.5 block;
+  }
+
+  .chip {
+    @apply rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer select-none;
+  }
+
+  .chip:hover {
+    @apply bg-muted;
+  }
+
+  .chip:active {
+    transform: scale(0.96);
   }
 }
