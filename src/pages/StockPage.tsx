@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAppState } from '@/context/AppContext';
-import { formatCurrency } from '@/lib/costEngine';
+import { formatCurrency, getIngredientCost, formatPercentage } from '@/lib/costEngine';
 import { Plus, Minus, RotateCcw, AlertTriangle } from 'lucide-react';
 
 export default function StockPage() {
@@ -26,6 +26,16 @@ export default function StockPage() {
 
   const lowStockItems = ingredients.filter(i => i.stock <= i.lowStockThreshold);
 
+  // Sort: low stock first, then by stock ratio
+  const sortedIngredients = [...ingredients].sort((a, b) => {
+    const aLow = a.stock <= a.lowStockThreshold ? 1 : 0;
+    const bLow = b.stock <= b.lowStockThreshold ? 1 : 0;
+    if (aLow !== bLow) return bLow - aLow;
+    const aRatio = a.lowStockThreshold > 0 ? a.stock / a.lowStockThreshold : 999;
+    const bRatio = b.lowStockThreshold > 0 ? b.stock / b.lowStockThreshold : 999;
+    return aRatio - bRatio;
+  });
+
   return (
     <div className="animate-fade-in space-y-8">
       <div>
@@ -37,12 +47,18 @@ export default function StockPage() {
         <div className="rounded-2xl border p-5" style={{ borderColor: 'hsl(var(--warning) / 0.3)', background: 'hsl(var(--warning) / 0.04)' }}>
           <div className="flex items-center gap-2 mb-3">
             <AlertTriangle className="h-4 w-4" style={{ color: 'hsl(var(--warning))' }} />
-            <span className="text-sm font-semibold">Low Stock</span>
+            <span className="text-sm font-semibold">{lowStockItems.length} item{lowStockItems.length > 1 ? 's' : ''} need restocking</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {lowStockItems.map(i => (
-              <span key={i.id} className="badge-danger">{i.name}: {i.stock} {i.unit}</span>
-            ))}
+            {lowStockItems.map(i => {
+              const c = getIngredientCost(i);
+              return (
+                <span key={i.id} className="badge-danger">
+                  {i.name}: {i.stock} {i.unit}
+                  <span className="ml-1 opacity-70">({formatCurrency(c.costPerUsableUnit)}/{i.unit})</span>
+                </span>
+              );
+            })}
           </div>
         </div>
       )}
@@ -55,7 +71,10 @@ export default function StockPage() {
               <label className="form-label">Ingredient</label>
               <select value={selectedIng} onChange={e => setSelectedIng(e.target.value)} className="form-input">
                 <option value="">Select…</option>
-                {ingredients.map(i => <option key={i.id} value={i.id}>{i.name} ({i.stock} {i.unit})</option>)}
+                {ingredients.map(i => {
+                  const low = i.stock <= i.lowStockThreshold;
+                  return <option key={i.id} value={i.id}>{i.name} ({i.stock} {i.unit}){low ? ' ⚠' : ''}</option>;
+                })}
               </select>
             </div>
             <div className="flex gap-2">
@@ -101,16 +120,17 @@ export default function StockPage() {
         </div>
       </div>
 
-      {/* Stock Levels */}
+      {/* Stock Levels — sorted by urgency */}
       <div className="stat-card">
         <h3 className="text-sm font-semibold mb-5">Current Levels</h3>
         <div className="space-y-3">
-          {ingredients.map(i => {
+          {sortedIngredients.map(i => {
             const low = i.stock <= i.lowStockThreshold;
             const pct = i.lowStockThreshold > 0 ? Math.min(100, (i.stock / (i.lowStockThreshold * 3)) * 100) : 100;
+            const c = getIngredientCost(i);
             return (
               <div key={i.id} className="flex items-center gap-4">
-                <span className="text-sm font-medium w-28 truncate">{i.name}</span>
+                <span className={`text-sm font-medium w-28 truncate ${low ? 'text-[hsl(var(--loss))]' : ''}`}>{i.name}</span>
                 <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-300"
@@ -123,6 +143,9 @@ export default function StockPage() {
                 <span className={`text-xs font-medium financial-number w-20 text-right ${low ? 'text-[hsl(var(--loss))]' : ''}`}>
                   {i.stock} {i.unit}
                 </span>
+                <span className="text-[10px] text-muted-foreground w-16 text-right financial-number">
+                  {formatCurrency(c.costPerUsableUnit)}/{i.unit}
+                </span>
                 <span className={`text-xs w-8 text-center ${low ? 'badge-danger' : 'badge-success'}`}>{low ? 'Low' : 'OK'}</span>
               </div>
             );
@@ -130,7 +153,6 @@ export default function StockPage() {
         </div>
       </div>
 
-      {/* Recent Activity - collapsed by default */}
       {stockAdjustments.length > 0 && (
         <div className="stat-card">
           <h3 className="text-sm font-semibold mb-4">Recent Activity</h3>
