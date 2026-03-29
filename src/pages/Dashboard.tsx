@@ -1,6 +1,6 @@
 import { useAppState } from '@/context/AppContext';
 import { getMenuItemCost, getIngredientCost, formatCurrency, formatPercentage } from '@/lib/costEngine';
-import { TrendingUp, AlertTriangle, ArrowUpRight } from 'lucide-react';
+import { TrendingUp, AlertTriangle, ArrowUpRight, TrendingDown, CircleDot } from 'lucide-react';
 
 export default function Dashboard() {
   const { ingredients, recipes, menuItems } = useAppState();
@@ -9,7 +9,7 @@ export default function Dashboard() {
     const cost = getMenuItemCost(item, ingredients, recipes);
     const profit = item.sellingPrice - cost.totalCost;
     const margin = item.sellingPrice > 0 ? (profit / item.sellingPrice) * 100 : 0;
-    return { ...item, cost: cost.totalCost, wastageLoss: cost.wastageLoss, profit, margin };
+    return { ...item, cost: cost.totalCost, wastageLoss: cost.wastageLoss, profit, margin, componentCosts: cost.componentCosts };
   });
 
   const totalRevenue = menuCosts.reduce((s, m) => s + m.sellingPrice, 0);
@@ -18,76 +18,150 @@ export default function Dashboard() {
   const avgMargin = menuCosts.length ? menuCosts.reduce((s, m) => s + m.margin, 0) / menuCosts.length : 0;
   const totalWastage = menuCosts.reduce((s, m) => s + m.wastageLoss, 0);
   const lowStockItems = ingredients.filter(i => i.stock <= i.lowStockThreshold);
-
-  // Most expensive item
   const topCostItem = menuCosts.length ? menuCosts.reduce((a, b) => a.cost > b.cost ? a : b) : null;
+
+  // Find the single most expensive ingredient across all menu items
+  const allComponentCosts = menuCosts.flatMap(m => m.componentCosts);
+  const topCostDriver = allComponentCosts.length
+    ? allComponentCosts.reduce((a, b) => a.cost > b.cost ? a : b)
+    : null;
+
+  // High wastage ingredients
+  const highWastageIngredients = ingredients
+    .map(i => ({ ...i, wastePct: ((i.purchaseQuantity - i.usableQuantity) / i.purchaseQuantity) * 100 }))
+    .filter(i => i.wastePct > 15)
+    .sort((a, b) => b.wastePct - a.wastePct);
+
+  // Low margin items
+  const lowMarginItems = menuCosts.filter(m => m.margin < 30 && m.margin > 0).sort((a, b) => a.margin - b.margin);
 
   return (
     <div className="animate-fade-in space-y-10">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground text-sm mt-1">Financial overview</p>
+        <p className="text-muted-foreground text-sm mt-1">Profitability overview</p>
       </div>
 
-      {/* Key Metrics */}
+      {/* Primary Decision Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <MetricCard
           label="Total Profit"
           value={formatCurrency(totalProfit)}
-          sub={`${formatPercentage(avgMargin)} avg margin`}
-          color="profit"
+          signal={totalProfit > 0
+            ? { text: `${formatPercentage(avgMargin)} avg margin`, tone: 'positive' }
+            : { text: 'You are losing money', tone: 'negative' }}
         />
         <MetricCard
           label="Wastage Loss"
           value={formatCurrency(totalWastage)}
-          sub="From ingredient wastage"
-          color="wastage"
+          signal={totalWastage > totalProfit * 0.15
+            ? { text: 'Wastage is reducing your margin', tone: 'warning' }
+            : { text: 'Wastage under control', tone: 'positive' }}
         />
         <MetricCard
           label="Low Stock"
           value={String(lowStockItems.length)}
-          sub={lowStockItems.length > 0 ? 'Items need attention' : 'All levels healthy'}
-          color={lowStockItems.length > 0 ? 'loss' : 'profit'}
+          signal={lowStockItems.length > 0
+            ? { text: `${lowStockItems.map(i => i.name).slice(0, 2).join(', ')} need attention`, tone: 'negative' }
+            : { text: 'All levels healthy', tone: 'positive' }}
         />
       </div>
 
-      {/* Two Column: Top Items + Alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Performance */}
-        <div className="stat-card">
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-sm font-semibold">Menu Performance</h2>
-          </div>
-          <div className="space-y-3">
-            {menuCosts.map(m => (
-              <div key={m.id} className="flex items-center justify-between py-2">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{m.name}</p>
-                  <p className="text-xs text-muted-foreground">{formatCurrency(m.cost)} cost</p>
-                </div>
-                <div className="text-right ml-4">
-                  <p className="financial-number text-sm font-semibold" style={{ color: m.profit >= 0 ? 'hsl(var(--profit))' : 'hsl(var(--loss))' }}>
-                    {formatCurrency(m.profit)}
-                  </p>
-                  <span className={`text-[11px] ${m.margin >= 50 ? 'text-[hsl(var(--profit))]' : m.margin >= 30 ? 'text-[hsl(var(--warning))]' : 'text-[hsl(var(--loss))]'}`}>
-                    {formatPercentage(m.margin)}
-                  </span>
-                </div>
+      {/* Active Signals — only show when there are issues */}
+      {(lowMarginItems.length > 0 || highWastageIngredients.length > 0 || topCostDriver) && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {lowMarginItems.length > 0 && (
+            <InsightCard
+              icon={<TrendingDown className="h-4 w-4" style={{ color: 'hsl(var(--loss))' }} />}
+              title="Low Profit Items"
+              items={lowMarginItems.slice(0, 3).map(m => ({
+                label: m.name,
+                value: formatPercentage(m.margin),
+                tone: 'negative' as const,
+              }))}
+            />
+          )}
+          {highWastageIngredients.length > 0 && (
+            <InsightCard
+              icon={<TrendingUp className="h-4 w-4" style={{ color: 'hsl(var(--warning))' }} />}
+              title="High Wastage"
+              detail="Reducing margin"
+              items={highWastageIngredients.slice(0, 3).map(i => ({
+                label: i.name,
+                value: formatPercentage(i.wastePct),
+                tone: 'warning' as const,
+              }))}
+            />
+          )}
+          {topCostDriver && (
+            <div className="stat-card">
+              <div className="flex items-center gap-2 mb-4">
+                <CircleDot className="h-4 w-4 text-muted-foreground" />
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Top Cost Driver</h3>
               </div>
-            ))}
+              <p className="financial-number text-2xl font-bold">{formatCurrency(topCostDriver.cost)}</p>
+              <p className="text-sm text-muted-foreground mt-1">{topCostDriver.name}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Highest single component cost across menu
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Menu Performance — decision view */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="stat-card">
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-5">Menu Performance</h2>
+          <div className="space-y-1">
+            {menuCosts.sort((a, b) => a.margin - b.margin).map(m => {
+              const isLowMargin = m.margin < 30;
+              const mostExpensive = m.componentCosts.length
+                ? m.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b)
+                : null;
+              return (
+                <div key={m.id} className="flex items-center justify-between py-3 group">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{m.name}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatCurrency(m.cost)} cost
+                      {mostExpensive && <span className="ml-1.5 opacity-70">· driven by {mostExpensive.name}</span>}
+                    </p>
+                  </div>
+                  <div className="text-right ml-4 flex items-center gap-3">
+                    <div>
+                      <p className="financial-number text-sm font-semibold" style={{ color: m.profit >= 0 ? 'hsl(var(--profit))' : 'hsl(var(--loss))' }}>
+                        {formatCurrency(m.profit)}
+                      </p>
+                      <span className={`text-[11px] ${isLowMargin ? 'text-[hsl(var(--loss))]' : m.margin >= 50 ? 'text-[hsl(var(--profit))]' : 'text-muted-foreground'}`}>
+                        {formatPercentage(m.margin)}
+                      </span>
+                    </div>
+                    {isLowMargin && (
+                      <span className="badge-danger text-[10px]">Low</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Alerts & Insights */}
+        {/* Right column: Most expensive + low stock */}
         <div className="space-y-5">
           {topCostItem && (
             <div className="stat-card">
               <div className="flex items-center gap-2 mb-3">
                 <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
-                <h2 className="text-sm font-semibold">Most Expensive Item</h2>
+                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Most Expensive Item</h2>
               </div>
-              <p className="text-2xl font-bold financial-number">{formatCurrency(topCostItem.cost)}</p>
+              <p className="financial-number text-2xl font-bold">{formatCurrency(topCostItem.cost)}</p>
               <p className="text-sm text-muted-foreground mt-1">{topCostItem.name}</p>
+              {topCostItem.componentCosts.length > 0 && (
+                <p className="text-[11px] text-muted-foreground mt-2">
+                  Biggest driver: {topCostItem.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b).name}
+                </p>
+              )}
             </div>
           )}
 
@@ -95,7 +169,7 @@ export default function Dashboard() {
             <div className="stat-card">
               <div className="flex items-center gap-2 mb-3">
                 <AlertTriangle className="h-4 w-4" style={{ color: 'hsl(var(--warning))' }} />
-                <h2 className="text-sm font-semibold">Low Stock</h2>
+                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Low Stock</h2>
               </div>
               <div className="space-y-2">
                 {lowStockItems.map(i => (
@@ -107,44 +181,61 @@ export default function Dashboard() {
               </div>
             </div>
           )}
-
-          {ingredients.filter(i => ((i.purchaseQuantity - i.usableQuantity) / i.purchaseQuantity) * 100 > 15).length > 0 && (
-            <div className="stat-card">
-              <div className="flex items-center gap-2 mb-3">
-                <TrendingUp className="h-4 w-4" style={{ color: 'hsl(var(--warning))' }} />
-                <h2 className="text-sm font-semibold">High Wastage</h2>
-              </div>
-              <div className="space-y-2">
-                {ingredients.filter(i => ((i.purchaseQuantity - i.usableQuantity) / i.purchaseQuantity) * 100 > 15).map(i => {
-                  const w = ((i.purchaseQuantity - i.usableQuantity) / i.purchaseQuantity) * 100;
-                  return (
-                    <div key={i.id} className="flex justify-between items-center text-sm">
-                      <span>{i.name}</span>
-                      <span className="badge-warning">{formatPercentage(w)}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>
   );
 }
 
-function MetricCard({ label, value, sub, color }: {
-  label: string; value: string; sub: string;
-  color: 'profit' | 'loss' | 'wastage';
+/* ── Sub-components ── */
+
+function MetricCard({ label, value, signal }: {
+  label: string;
+  value: string;
+  signal: { text: string; tone: 'positive' | 'negative' | 'warning' };
 }) {
-  const colorMap = { profit: 'var(--profit)', loss: 'var(--loss)', wastage: 'var(--wastage)' };
+  const toneColor = {
+    positive: 'hsl(var(--profit))',
+    negative: 'hsl(var(--loss))',
+    warning: 'hsl(var(--warning))',
+  }[signal.tone];
+
   return (
     <div className="stat-card">
-      <p className="text-xs font-medium text-muted-foreground mb-3">{label}</p>
-      <p className="financial-number text-3xl font-bold tracking-tight" style={{ color: `hsl(${colorMap[color]})` }}>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">{label}</p>
+      <p className="financial-number text-3xl font-bold tracking-tight" style={{ color: toneColor }}>
         {value}
       </p>
-      <p className="text-xs text-muted-foreground mt-2">{sub}</p>
+      <p className="text-xs mt-2" style={{ color: toneColor, opacity: 0.85 }}>{signal.text}</p>
+    </div>
+  );
+}
+
+function InsightCard({ icon, title, detail, items }: {
+  icon: React.ReactNode;
+  title: string;
+  detail?: string;
+  items: { label: string; value: string; tone: 'positive' | 'negative' | 'warning' }[];
+}) {
+  return (
+    <div className="stat-card">
+      <div className="flex items-center gap-2 mb-4">
+        {icon}
+        <div>
+          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{title}</h3>
+          {detail && <p className="text-[10px] text-muted-foreground">{detail}</p>}
+        </div>
+      </div>
+      <div className="space-y-2">
+        {items.map((item, i) => (
+          <div key={i} className="flex justify-between items-center text-sm">
+            <span>{item.label}</span>
+            <span className={item.tone === 'negative' ? 'badge-danger' : item.tone === 'warning' ? 'badge-warning' : 'badge-success'}>
+              {item.value}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

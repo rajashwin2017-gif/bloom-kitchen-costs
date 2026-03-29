@@ -51,6 +51,16 @@ export default function IngredientsPage() {
     exportToCSV(data, 'ingredients');
   };
 
+  // Sort: high wastage and low stock first
+  const sortedIngredients = [...ingredients].sort((a, b) => {
+    const aLow = a.stock <= a.lowStockThreshold ? 1 : 0;
+    const bLow = b.stock <= b.lowStockThreshold ? 1 : 0;
+    if (aLow !== bLow) return bLow - aLow;
+    const aWaste = ((a.purchaseQuantity - a.usableQuantity) / a.purchaseQuantity) * 100;
+    const bWaste = ((b.purchaseQuantity - b.usableQuantity) / b.purchaseQuantity) * 100;
+    return bWaste - aWaste;
+  });
+
   return (
     <div className="animate-fade-in space-y-8">
       <div className="flex items-center justify-between">
@@ -68,7 +78,6 @@ export default function IngredientsPage() {
         </div>
       </div>
 
-      {/* Form */}
       {showForm && (
         <div className="stat-card animate-slide-up">
           <div className="flex justify-between items-center mb-5">
@@ -107,6 +116,37 @@ export default function IngredientsPage() {
               <input type="number" step="any" value={form.lowStockThreshold} onChange={e => setForm({ ...form, lowStockThreshold: e.target.value })} className="form-input" />
             </div>
           </div>
+
+          {/* Live wastage preview */}
+          {parseFloat(form.purchaseQuantity) > 0 && parseFloat(form.usableQuantity) > 0 && (
+            <div className="mt-5 pt-4 border-t flex items-center gap-6">
+              {(() => {
+                const pq = parseFloat(form.purchaseQuantity) || 1;
+                const uq = parseFloat(form.usableQuantity) || 0;
+                const pp = parseFloat(form.purchasePrice) || 0;
+                const wastePct = ((pq - uq) / pq) * 100;
+                const costPerUnit = pp / uq;
+                return (
+                  <>
+                    <div>
+                      <p className="text-[11px] text-muted-foreground">Wastage</p>
+                      <p className={`text-sm font-semibold ${wastePct > 15 ? 'text-[hsl(var(--warning))]' : ''}`}>{formatPercentage(wastePct)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-muted-foreground">Cost / Usable Unit</p>
+                      <p className="text-sm font-semibold financial-number">{formatCurrency(costPerUnit)}</p>
+                    </div>
+                    {wastePct > 15 && (
+                      <p className="text-[10px]" style={{ color: 'hsl(var(--warning))' }}>
+                        ⚠ High wastage — consider supplier alternatives
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          )}
+
           <div className="mt-5 flex justify-end">
             <button onClick={handleSubmit} className="btn-primary">
               <Check className="h-4 w-4" /> {editingId ? 'Update' : 'Save'}
@@ -117,17 +157,24 @@ export default function IngredientsPage() {
 
       {/* Card List */}
       <div className="space-y-3">
-        {ingredients.map(ing => {
+        {sortedIngredients.map(ing => {
           const c = getIngredientCost(ing);
           const lowStock = ing.stock <= ing.lowStockThreshold;
+          const highWaste = c.wastagePercentage > 15;
           const expanded = expandedId === ing.id;
           return (
-            <div key={ing.id} className="stat-card cursor-pointer" onClick={() => setExpandedId(expanded ? null : ing.id)}>
+            <div key={ing.id} className={`stat-card cursor-pointer ${lowStock ? 'ring-1 ring-[hsl(var(--loss)/0.15)]' : ''}`} onClick={() => setExpandedId(expanded ? null : ing.id)}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3 min-w-0">
                   <div>
-                    <p className="text-sm font-medium">{ing.name}</p>
-                    <p className="text-xs text-muted-foreground">{ing.unit} · {lowStock ? <span className="text-[hsl(var(--loss))]">Low stock</span> : `${ing.stock} in stock`}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium">{ing.name}</p>
+                      {lowStock && <span className="badge-danger text-[10px]">Low stock</span>}
+                      {highWaste && <span className="badge-warning text-[10px]">High waste</span>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {ing.unit} · {lowStock ? <span className="text-[hsl(var(--loss))]">{ing.stock} left</span> : `${ing.stock} in stock`}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
@@ -136,7 +183,7 @@ export default function IngredientsPage() {
                     <p className="text-[11px] text-muted-foreground">per {ing.unit}</p>
                   </div>
                   {c.wastagePercentage > 0 && (
-                    <span className={c.wastagePercentage > 15 ? 'badge-warning' : 'badge-success'}>
+                    <span className={highWaste ? 'badge-warning' : 'badge-success'}>
                       {formatPercentage(c.wastagePercentage)}
                     </span>
                   )}
@@ -156,13 +203,18 @@ export default function IngredientsPage() {
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground">Wastage</p>
-                      <p className="font-medium financial-number">{formatPercentage(c.wastagePercentage)}</p>
+                      <p className={`font-medium financial-number ${highWaste ? 'text-[hsl(var(--warning))]' : ''}`}>{formatPercentage(c.wastagePercentage)}</p>
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground">Cost / Usable Unit</p>
-                      <p className="font-semibold financial-number text-lg" style={{ color: 'hsl(var(--foreground))' }}>{formatCurrency(c.costPerUsableUnit)}</p>
+                      <p className="font-semibold financial-number text-lg">{formatCurrency(c.costPerUsableUnit)}</p>
                     </div>
                   </div>
+                  {highWaste && (
+                    <p className="text-[11px] mt-3" style={{ color: 'hsl(var(--warning))' }}>
+                      ⚠ {formatPercentage(c.wastagePercentage)} wastage — this increases cost by {formatCurrency(c.wastageLoss)} per purchase
+                    </p>
+                  )}
                   <div className="flex gap-2 mt-4 justify-end">
                     <button onClick={() => startEdit(ing)} className="btn-secondary text-xs px-3 py-1.5"><Edit2 className="h-3 w-3" /> Edit</button>
                     <button onClick={() => deleteIngredient(ing.id)} className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-destructive/5" style={{ borderColor: 'hsl(var(--destructive) / 0.2)', color: 'hsl(var(--destructive))' }}>
