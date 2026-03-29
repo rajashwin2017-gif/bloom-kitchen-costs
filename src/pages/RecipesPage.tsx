@@ -75,11 +75,6 @@ export default function RecipesPage() {
   const filteredIngredients = ingredients.filter(i => i.name.toLowerCase().includes(search.toLowerCase()));
   const filteredRecipes = recipes.filter(r => r.id !== editingId && r.name.toLowerCase().includes(search.toLowerCase()));
 
-  // Find most expensive component in live cost
-  const maxCostIdx = liveCost?.componentCosts.length
-    ? liveCost.componentCosts.reduce((maxI, c, i, arr) => c.cost > arr[maxI].cost ? i : maxI, 0)
-    : -1;
-
   return (
     <div className="animate-fade-in space-y-8">
       <div className="flex items-center justify-between">
@@ -152,119 +147,124 @@ export default function RecipesPage() {
             </div>
           </div>
 
-          {/* Live Cost Panel with contribution % */}
+          {/* Live Cost Panel — final cost only, detail on demand */}
           <div className="lg:col-span-2 cost-panel">
-            <h3 className="text-sm font-semibold mb-5">Cost Summary</h3>
+            <h3 className="text-sm font-semibold mb-5">Cost</h3>
             {liveCost && (
-              <div className="space-y-2">
-                {liveCost.componentCosts.map((c, i) => {
-                  const pct = liveCost.totalCost > 0 ? (c.cost / liveCost.totalCost) * 100 : 0;
-                  const isMax = i === maxCostIdx;
-                  return (
-                    <div key={i} className="group">
-                      <div className="flex justify-between items-center text-sm py-1">
-                        <span className={`${isMax ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
-                          {c.name}
-                          {isMax && <span className="ml-1.5 text-[10px] badge-warning">Top cost</span>}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-muted-foreground">{formatPercentage(pct)}</span>
-                          <span className={`financial-number ${isMax ? 'font-semibold' : ''}`}>{formatCurrency(c.cost)}</span>
-                        </div>
-                      </div>
-                      {/* Cost bar */}
-                      <div className="h-1 rounded-full bg-muted overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-300"
-                          style={{
-                            width: `${pct}%`,
-                            background: isMax ? 'hsl(var(--warning))' : 'hsl(var(--primary) / 0.2)',
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-                <div className="border-t pt-4 mt-4 space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-xs text-muted-foreground">Total Cost</span>
-                    <span className="financial-number text-xl font-bold">{formatCurrency(liveCost.totalCost)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Wastage included</span>
-                    <span className="financial-number" style={{ color: 'hsl(var(--warning))' }}>{formatCurrency(liveCost.wastageLoss)}</span>
-                  </div>
-                  {liveCost.wastageLoss > liveCost.totalCost * 0.1 && (
-                    <p className="text-[11px] mt-1" style={{ color: 'hsl(var(--warning))' }}>
-                      ⚠ Wastage is {formatPercentage((liveCost.wastageLoss / liveCost.totalCost) * 100)} of total cost
+              <div className="space-y-5">
+                {/* Primary: final cost */}
+                <div className="text-center py-4">
+                  <p className="text-xs text-muted-foreground mb-1">Total Recipe Cost</p>
+                  <p className="financial-number text-3xl font-bold">{formatCurrency(liveCost.totalCost)}</p>
+                  {parseFloat(yieldQty) > 0 && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {formatCurrency(liveCost.totalCost / parseFloat(yieldQty))} per {yieldUnit}
                     </p>
                   )}
-                  {parseFloat(yieldQty) > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Per {yieldUnit}</span>
-                      <span className="financial-number font-medium">{formatCurrency(liveCost.totalCost / parseFloat(yieldQty))}</span>
-                    </div>
-                  )}
                 </div>
+
+                {/* Expandable breakdown */}
+                {liveCost.componentCosts.length > 0 && (
+                  <details className="group">
+                    <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors select-none flex items-center gap-1">
+                      <ChevronDown className="h-3 w-3 transition-transform duration-200 group-open:rotate-180" />
+                      View cost breakdown
+                    </summary>
+                    <div className="mt-3 space-y-2">
+                      {(() => {
+                        const maxCostIdx = liveCost.componentCosts.reduce((maxI, c, i, arr) => c.cost > arr[maxI].cost ? i : maxI, 0);
+                        return liveCost.componentCosts.map((c, i) => {
+                          const pct = liveCost.totalCost > 0 ? (c.cost / liveCost.totalCost) * 100 : 0;
+                          const isMax = i === maxCostIdx;
+                          return (
+                            <div key={i}>
+                              <div className="flex justify-between items-center text-sm py-0.5">
+                                <span className={isMax ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
+                                  {c.name}
+                                  {isMax && <span className="ml-1.5 text-[10px] badge-warning">Top cost</span>}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[11px] text-muted-foreground">{formatPercentage(pct)}</span>
+                                  <span className={`financial-number ${isMax ? 'font-semibold' : ''}`}>{formatCurrency(c.cost)}</span>
+                                </div>
+                              </div>
+                              <div className="h-1 rounded-full bg-muted overflow-hidden">
+                                <div className="h-full rounded-full transition-all duration-300" style={{
+                                  width: `${pct}%`,
+                                  background: isMax ? 'hsl(var(--warning))' : 'hsl(var(--primary) / 0.2)',
+                                }} />
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                      {liveCost.wastageLoss > 0 && (
+                        <div className="pt-2 border-t text-xs text-muted-foreground flex justify-between">
+                          <span>Wastage included</span>
+                          <span className="financial-number" style={{ color: 'hsl(var(--warning))' }}>{formatCurrency(liveCost.wastageLoss)}</span>
+                        </div>
+                      )}
+                    </div>
+                  </details>
+                )}
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* Recipe list with cost contribution */}
-      <div className="space-y-3">
+      {/* Recipe list — name + final cost, expand for detail */}
+      <div className="space-y-2">
         {recipes.map(recipe => {
           const cost = getRecipeCost(recipe, ingredients, recipes);
           const expanded = expandedId === recipe.id;
-          const topComponent = cost.componentCosts.length
-            ? cost.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b)
-            : null;
           return (
             <div key={recipe.id} className="stat-card">
               <div className="flex items-center justify-between cursor-pointer" onClick={() => setExpandedId(expanded ? null : recipe.id)}>
                 <div>
                   <h3 className="font-medium text-sm">{recipe.name}</h3>
-                  <p className="text-xs text-muted-foreground">
-                    {recipe.yieldQuantity} {recipe.yieldUnit} · {recipe.components.length} components
-                    {topComponent && <span className="ml-1 opacity-70">· top cost: {topComponent.name}</span>}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{recipe.components.length} components · {recipe.yieldQuantity} {recipe.yieldUnit}</p>
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className="financial-number font-semibold">{formatCurrency(cost.totalCost)}</span>
+                <div className="flex items-center gap-3">
+                  <span className="financial-number text-lg font-bold">{formatCurrency(cost.totalCost)}</span>
                   <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
                 </div>
               </div>
               {expanded && (
                 <div className="mt-4 pt-4 border-t animate-fade-in">
                   <div className="space-y-2 mb-4">
-                    {cost.componentCosts.map((c, i) => {
-                      const pct = cost.totalCost > 0 ? (c.cost / cost.totalCost) * 100 : 0;
-                      const isTop = topComponent && c.name === topComponent.name;
-                      return (
-                        <div key={i}>
-                          <div className="flex justify-between text-sm">
-                            <span className={isTop ? 'font-medium text-foreground' : 'text-muted-foreground'}>
-                              {c.name} — {c.quantity} {c.unit}
-                              {isTop && <span className="ml-1.5 text-[10px] badge-warning">Top</span>}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              <span className="text-[11px] text-muted-foreground">{formatPercentage(pct)}</span>
-                              <span className="financial-number">{formatCurrency(c.cost)}</span>
+                    {(() => {
+                      const topComponent = cost.componentCosts.length
+                        ? cost.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b)
+                        : null;
+                      return cost.componentCosts.map((c, i) => {
+                        const pct = cost.totalCost > 0 ? (c.cost / cost.totalCost) * 100 : 0;
+                        const isTop = topComponent && c.name === topComponent.name;
+                        return (
+                          <div key={i}>
+                            <div className="flex justify-between text-sm">
+                              <span className={isTop ? 'font-medium text-foreground' : 'text-muted-foreground'}>
+                                {c.name} — {c.quantity} {c.unit}
+                                {isTop && <span className="ml-1.5 text-[10px] badge-warning">Top</span>}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] text-muted-foreground">{formatPercentage(pct)}</span>
+                                <span className="financial-number">{formatCurrency(c.cost)}</span>
+                              </div>
+                            </div>
+                            <div className="h-0.5 rounded-full bg-muted overflow-hidden mt-1">
+                              <div className="h-full rounded-full" style={{
+                                width: `${pct}%`,
+                                background: isTop ? 'hsl(var(--warning))' : 'hsl(var(--primary) / 0.15)',
+                              }} />
                             </div>
                           </div>
-                          <div className="h-0.5 rounded-full bg-muted overflow-hidden mt-1">
-                            <div className="h-full rounded-full" style={{
-                              width: `${pct}%`,
-                              background: isTop ? 'hsl(var(--warning))' : 'hsl(var(--primary) / 0.15)',
-                            }} />
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      });
+                    })()}
                   </div>
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Wastage: <span style={{ color: 'hsl(var(--warning))' }}>{formatCurrency(cost.wastageLoss)}</span></span>
+                    {cost.wastageLoss > 0 && <span>Wastage: <span style={{ color: 'hsl(var(--warning))' }}>{formatCurrency(cost.wastageLoss)}</span></span>}
                     <span>Per unit: <span className="font-medium text-foreground">{formatCurrency(cost.totalCost / recipe.yieldQuantity)}/{recipe.yieldUnit}</span></span>
                   </div>
                   <div className="flex gap-2 mt-4 justify-end">
