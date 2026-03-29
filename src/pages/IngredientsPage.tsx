@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAppState } from '@/context/AppContext';
 import { getIngredientCost, formatCurrency, formatPercentage, exportToCSV } from '@/lib/costEngine';
-import { Plus, Trash2, Download, X, Check, Edit2 } from 'lucide-react';
+import { Plus, Trash2, Download, X, Check, Edit2, ChevronDown } from 'lucide-react';
 import { Ingredient, Unit } from '@/types/restaurant';
 
 const UNITS: Unit[] = ['kg', 'g', 'litre', 'ml', 'piece'];
@@ -51,7 +51,6 @@ export default function IngredientsPage() {
     exportToCSV(data, 'ingredients');
   };
 
-  // Sort: high wastage and low stock first
   const sortedIngredients = [...ingredients].sort((a, b) => {
     const aLow = a.stock <= a.lowStockThreshold ? 1 : 0;
     const bLow = b.stock <= b.lowStockThreshold ? 1 : 0;
@@ -117,33 +116,13 @@ export default function IngredientsPage() {
             </div>
           </div>
 
-          {/* Live wastage preview */}
+          {/* Live preview — only final cost */}
           {parseFloat(form.purchaseQuantity) > 0 && parseFloat(form.usableQuantity) > 0 && (
             <div className="mt-5 pt-4 border-t flex items-center gap-6">
-              {(() => {
-                const pq = parseFloat(form.purchaseQuantity) || 1;
-                const uq = parseFloat(form.usableQuantity) || 0;
-                const pp = parseFloat(form.purchasePrice) || 0;
-                const wastePct = ((pq - uq) / pq) * 100;
-                const costPerUnit = pp / uq;
-                return (
-                  <>
-                    <div>
-                      <p className="text-[11px] text-muted-foreground">Wastage</p>
-                      <p className={`text-sm font-semibold ${wastePct > 15 ? 'text-[hsl(var(--warning))]' : ''}`}>{formatPercentage(wastePct)}</p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-muted-foreground">Cost / Usable Unit</p>
-                      <p className="text-sm font-semibold financial-number">{formatCurrency(costPerUnit)}</p>
-                    </div>
-                    {wastePct > 15 && (
-                      <p className="text-[10px]" style={{ color: 'hsl(var(--warning))' }}>
-                        ⚠ High wastage — consider supplier alternatives
-                      </p>
-                    )}
-                  </>
-                );
-              })()}
+              <div>
+                <p className="text-[11px] text-muted-foreground">Cost per usable {form.unit}</p>
+                <p className="financial-number text-xl font-bold">{formatCurrency((parseFloat(form.purchasePrice) || 0) / (parseFloat(form.usableQuantity) || 1))}</p>
+              </div>
             </div>
           )}
 
@@ -155,38 +134,25 @@ export default function IngredientsPage() {
         </div>
       )}
 
-      {/* Card List */}
-      <div className="space-y-3">
+      {/* Clean list — name + final cost only */}
+      <div className="space-y-2">
         {sortedIngredients.map(ing => {
           const c = getIngredientCost(ing);
           const lowStock = ing.stock <= ing.lowStockThreshold;
-          const highWaste = c.wastagePercentage > 15;
           const expanded = expandedId === ing.id;
           return (
-            <div key={ing.id} className={`stat-card cursor-pointer ${lowStock ? 'ring-1 ring-[hsl(var(--loss)/0.15)]' : ''}`} onClick={() => setExpandedId(expanded ? null : ing.id)}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium">{ing.name}</p>
-                      {lowStock && <span className="badge-danger text-[10px]">Low stock</span>}
-                      {highWaste && <span className="badge-warning text-[10px]">High waste</span>}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {ing.unit} · {lowStock ? <span className="text-[hsl(var(--loss))]">{ing.stock} left</span> : `${ing.stock} in stock`}
-                    </p>
-                  </div>
+            <div key={ing.id} className={`stat-card ${lowStock ? 'ring-1 ring-[hsl(var(--loss)/0.15)]' : ''}`}>
+              <div className="flex items-center justify-between cursor-pointer" onClick={() => setExpandedId(expanded ? null : ing.id)}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <p className="text-sm font-medium">{ing.name}</p>
+                  {lowStock && <span className="badge-danger text-[10px]">Low stock</span>}
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <p className="financial-number text-sm font-semibold">{formatCurrency(c.costPerUsableUnit)}</p>
+                    <p className="financial-number text-lg font-bold">{formatCurrency(c.costPerUsableUnit)}</p>
                     <p className="text-[11px] text-muted-foreground">per {ing.unit}</p>
                   </div>
-                  {c.wastagePercentage > 0 && (
-                    <span className={highWaste ? 'badge-warning' : 'badge-success'}>
-                      {formatPercentage(c.wastagePercentage)}
-                    </span>
-                  )}
+                  <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
                 </div>
               </div>
 
@@ -203,16 +169,16 @@ export default function IngredientsPage() {
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground">Wastage</p>
-                      <p className={`font-medium financial-number ${highWaste ? 'text-[hsl(var(--warning))]' : ''}`}>{formatPercentage(c.wastagePercentage)}</p>
+                      <p className={`font-medium financial-number ${c.wastagePercentage > 15 ? 'text-[hsl(var(--warning))]' : ''}`}>{formatPercentage(c.wastagePercentage)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">Cost / Usable Unit</p>
-                      <p className="font-semibold financial-number text-lg">{formatCurrency(c.costPerUsableUnit)}</p>
+                      <p className="text-xs text-muted-foreground">Stock</p>
+                      <p className={`font-medium financial-number ${lowStock ? 'text-[hsl(var(--loss))]' : ''}`}>{ing.stock} {ing.unit}</p>
                     </div>
                   </div>
-                  {highWaste && (
+                  {c.wastagePercentage > 15 && (
                     <p className="text-[11px] mt-3" style={{ color: 'hsl(var(--warning))' }}>
-                      ⚠ {formatPercentage(c.wastagePercentage)} wastage — this increases cost by {formatCurrency(c.wastageLoss)} per purchase
+                      ⚠ {formatPercentage(c.wastagePercentage)} wastage — adds {formatCurrency(c.wastageLoss)} per purchase
                     </p>
                   )}
                   <div className="flex gap-2 mt-4 justify-end">

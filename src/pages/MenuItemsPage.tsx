@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useAppState } from '@/context/AppContext';
 import { getMenuItemCost, formatCurrency, formatPercentage, exportToCSV } from '@/lib/costEngine';
-import { Plus, Trash2, Download, X, Check } from 'lucide-react';
+import { Plus, Trash2, Download, X, Check, ChevronDown } from 'lucide-react';
 import { MenuItem, RecipeComponent } from '@/types/restaurant';
 
 export default function MenuItemsPage() {
   const { ingredients, recipes, menuItems, addMenuItem, updateMenuItem, deleteMenuItem } = useAppState();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [sellingPrice, setSellingPrice] = useState('');
@@ -63,11 +64,6 @@ export default function MenuItemsPage() {
 
   const liveProfit = liveCost ? (parseFloat(sellingPrice) || 0) - liveCost.totalCost : 0;
   const liveMargin = liveCost && (parseFloat(sellingPrice) || 0) > 0 ? (liveProfit / (parseFloat(sellingPrice) || 1)) * 100 : 0;
-
-  // Find most expensive component in live cost
-  const maxLiveCostIdx = liveCost?.componentCosts.length
-    ? liveCost.componentCosts.reduce((maxI, c, i, arr) => c.cost > arr[maxI].cost ? i : maxI, 0)
-    : -1;
 
   const handleExport = () => {
     const data = menuItems.map(m => {
@@ -150,126 +146,158 @@ export default function MenuItemsPage() {
             </div>
           </div>
 
-          {/* Live Financial Summary with contribution bars */}
+          {/* Live Financial Panel — profit-first, detail on demand */}
           <div className="lg:col-span-2 cost-panel">
-            <h3 className="text-sm font-semibold mb-5">Financial Summary</h3>
+            <h3 className="text-sm font-semibold mb-5">Financials</h3>
             {liveCost && (
-              <div className="space-y-2">
-                {liveCost.componentCosts.map((c, i) => {
-                  const pct = liveCost.totalCost > 0 ? (c.cost / liveCost.totalCost) * 100 : 0;
-                  const isMax = i === maxLiveCostIdx;
-                  return (
-                    <div key={i}>
-                      <div className="flex justify-between items-center text-sm py-0.5">
-                        <span className={isMax ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
-                          {c.name}
-                          {isMax && <span className="ml-1.5 text-[10px] badge-warning">Top cost</span>}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-muted-foreground">{formatPercentage(pct)}</span>
-                          <span className={`financial-number ${isMax ? 'font-semibold' : ''}`}>{formatCurrency(c.cost)}</span>
-                        </div>
-                      </div>
-                      <div className="h-1 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full transition-all duration-300" style={{
-                          width: `${pct}%`,
-                          background: isMax ? 'hsl(var(--warning))' : 'hsl(var(--primary) / 0.2)',
-                        }} />
-                      </div>
-                    </div>
-                  );
-                })}
-                <div className="border-t pt-4 mt-4 space-y-3">
+              <div className="space-y-5">
+                {/* Primary: profit */}
+                <div className="text-center py-4">
+                  <p className="text-xs text-muted-foreground mb-1">Profit</p>
+                  <p className="financial-number text-3xl font-bold" style={{ color: liveProfit >= 0 ? 'hsl(var(--profit))' : 'hsl(var(--loss))' }}>
+                    {formatCurrency(liveProfit)}
+                  </p>
+                  <div className="mt-2">
+                    <span className={liveMargin >= 50 ? 'badge-success' : liveMargin >= 30 ? 'badge-warning' : 'badge-danger'}>
+                      {formatPercentage(liveMargin)} margin
+                    </span>
+                  </div>
+                </div>
+
+                {/* Key numbers */}
+                <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Total Cost</span>
-                    <span className="financial-number text-lg font-bold">{formatCurrency(liveCost.totalCost)}</span>
+                    <span className="text-muted-foreground">Cost</span>
+                    <span className="financial-number font-semibold">{formatCurrency(liveCost.totalCost)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Wastage included</span>
-                    <span className="financial-number" style={{ color: 'hsl(var(--warning))' }}>{formatCurrency(liveCost.wastageLoss)}</span>
-                  </div>
-                  {liveCost.wastageLoss > liveCost.totalCost * 0.1 && (
-                    <p className="text-[11px]" style={{ color: 'hsl(var(--warning))' }}>
-                      ⚠ Wastage is {formatPercentage((liveCost.wastageLoss / liveCost.totalCost) * 100)} of cost
-                    </p>
-                  )}
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between">
                     <span className="text-muted-foreground">Selling Price</span>
                     <span className="financial-number">{formatCurrency(parseFloat(sellingPrice) || 0)}</span>
                   </div>
-                  <div className="border-t pt-3">
-                    <div className="flex justify-between items-end">
-                      <span className="text-sm font-semibold">Profit</span>
-                      <span className="financial-number text-2xl font-bold" style={{ color: liveProfit >= 0 ? 'hsl(var(--profit))' : 'hsl(var(--loss))' }}>
-                        {formatCurrency(liveProfit)}
-                      </span>
-                    </div>
-                    <div className="flex justify-end mt-1.5 items-center gap-2">
-                      <span className={liveMargin >= 50 ? 'badge-success' : liveMargin >= 30 ? 'badge-warning' : 'badge-danger'}>
-                        {formatPercentage(liveMargin)} margin
-                      </span>
-                      {liveMargin < 30 && liveMargin > 0 && (
-                        <span className="text-[10px] text-[hsl(var(--loss))]">Low profit</span>
+                </div>
+
+                {/* Expandable breakdown */}
+                {liveCost.componentCosts.length > 0 && (
+                  <details className="group">
+                    <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors select-none flex items-center gap-1">
+                      <ChevronDown className="h-3 w-3 transition-transform duration-200 group-open:rotate-180" />
+                      View cost breakdown
+                    </summary>
+                    <div className="mt-3 space-y-2">
+                      {(() => {
+                        const maxIdx = liveCost.componentCosts.reduce((maxI, c, i, arr) => c.cost > arr[maxI].cost ? i : maxI, 0);
+                        return liveCost.componentCosts.map((c, i) => {
+                          const pct = liveCost.totalCost > 0 ? (c.cost / liveCost.totalCost) * 100 : 0;
+                          const isMax = i === maxIdx;
+                          return (
+                            <div key={i}>
+                              <div className="flex justify-between items-center text-sm py-0.5">
+                                <span className={isMax ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
+                                  {c.name}
+                                  {isMax && <span className="ml-1.5 text-[10px] badge-warning">Top cost</span>}
+                                </span>
+                                <span className={`financial-number ${isMax ? 'font-semibold' : ''}`}>{formatCurrency(c.cost)}</span>
+                              </div>
+                              <div className="h-1 rounded-full bg-muted overflow-hidden">
+                                <div className="h-full rounded-full transition-all duration-300" style={{
+                                  width: `${pct}%`,
+                                  background: isMax ? 'hsl(var(--warning))' : 'hsl(var(--primary) / 0.2)',
+                                }} />
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                      {liveCost.wastageLoss > 0 && (
+                        <div className="pt-2 border-t text-xs text-muted-foreground flex justify-between">
+                          <span>Wastage included</span>
+                          <span className="financial-number" style={{ color: 'hsl(var(--warning))' }}>{formatCurrency(liveCost.wastageLoss)}</span>
+                        </div>
                       )}
                     </div>
-                  </div>
-                </div>
+                  </details>
+                )}
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* Items Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Items list — cost, price, profit only; expand for detail */}
+      <div className="space-y-2">
         {menuItems.map(item => {
           const cost = getMenuItemCost(item, ingredients, recipes);
           const profit = item.sellingPrice - cost.totalCost;
           const margin = item.sellingPrice > 0 ? (profit / item.sellingPrice) * 100 : 0;
           const isLowMargin = margin < 30 && margin > 0;
-          const topComp = cost.componentCosts.length
-            ? cost.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b)
-            : null;
+          const expanded = expandedId === item.id;
           return (
             <div key={item.id} className={`stat-card ${isLowMargin ? 'ring-1 ring-[hsl(var(--loss)/0.15)]' : ''}`}>
-              <div className="flex justify-between items-start mb-4">
+              <div className="flex items-center justify-between cursor-pointer" onClick={() => setExpandedId(expanded ? null : item.id)}>
                 <div>
                   <p className="text-sm font-medium">{item.name}</p>
-                  <span className="text-xs text-muted-foreground">{item.category}</span>
+                  <p className="text-xs text-muted-foreground">{item.category}</p>
                 </div>
-                <p className="financial-number text-xl font-bold">{formatCurrency(item.sellingPrice)}</p>
-              </div>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Cost</span>
-                  <span className="financial-number">{formatCurrency(cost.totalCost)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Profit</span>
-                  <span className="financial-number font-semibold" style={{ color: profit >= 0 ? 'hsl(var(--profit))' : 'hsl(var(--loss))' }}>{formatCurrency(profit)}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Margin</span>
-                  <span className={margin >= 50 ? 'badge-success' : margin >= 30 ? 'badge-warning' : 'badge-danger'}>{formatPercentage(margin)}</span>
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="financial-number text-lg font-bold" style={{ color: profit >= 0 ? 'hsl(var(--profit))' : 'hsl(var(--loss))' }}>{formatCurrency(profit)}</p>
+                    <p className="text-[11px] text-muted-foreground">profit · {formatPercentage(margin)}</p>
+                  </div>
+                  <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
                 </div>
               </div>
-              {/* Cost driver insight */}
-              {topComp && (
-                <p className="text-[11px] text-muted-foreground mt-3 pt-3 border-t border-dashed">
-                  Top cost: <span className="font-medium text-foreground">{topComp.name}</span> ({formatCurrency(topComp.cost)})
-                </p>
+
+              {expanded && (
+                <div className="mt-4 pt-4 border-t animate-fade-in" onClick={e => e.stopPropagation()}>
+                  <div className="grid grid-cols-3 gap-4 text-sm mb-4">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Cost</p>
+                      <p className="font-medium financial-number">{formatCurrency(cost.totalCost)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Selling Price</p>
+                      <p className="font-medium financial-number">{formatCurrency(item.sellingPrice)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Margin</p>
+                      <span className={margin >= 50 ? 'badge-success' : margin >= 30 ? 'badge-warning' : 'badge-danger'}>{formatPercentage(margin)}</span>
+                    </div>
+                  </div>
+
+                  {/* Component breakdown */}
+                  {cost.componentCosts.length > 0 && (
+                    <div className="space-y-1.5 mb-4">
+                      {(() => {
+                        const topComp = cost.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b);
+                        return cost.componentCosts.map((c, i) => {
+                          const pct = cost.totalCost > 0 ? (c.cost / cost.totalCost) * 100 : 0;
+                          const isTop = c.name === topComp.name;
+                          return (
+                            <div key={i} className="flex justify-between text-sm">
+                              <span className={isTop ? 'font-medium text-foreground' : 'text-muted-foreground'}>
+                                {c.name}
+                                {isTop && <span className="ml-1.5 text-[10px] badge-warning">Top</span>}
+                              </span>
+                              <span className="financial-number">{formatCurrency(c.cost)}</span>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
+                  )}
+
+                  {isLowMargin && (
+                    <p className="text-[10px] mb-3" style={{ color: 'hsl(var(--loss))' }}>⚠ Low profit margin</p>
+                  )}
+
+                  <div className="flex gap-2 justify-end">
+                    <button onClick={() => startEdit(item)} className="btn-secondary text-xs px-3 py-1.5">Edit</button>
+                    <button onClick={() => deleteMenuItem(item.id)} className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-destructive/5" style={{ borderColor: 'hsl(var(--destructive) / 0.2)', color: 'hsl(var(--destructive))' }}>
+                      <Trash2 className="h-3 w-3" /> Delete
+                    </button>
+                  </div>
+                </div>
               )}
-              {isLowMargin && (
-                <p className="text-[10px] mt-1" style={{ color: 'hsl(var(--loss))' }}>
-                  ⚠ This item has low profit margin
-                </p>
-              )}
-              <div className="flex gap-2 mt-4 pt-3 border-t">
-                <button onClick={() => startEdit(item)} className="flex-1 btn-secondary text-xs py-1.5">Edit</button>
-                <button onClick={() => deleteMenuItem(item.id)} className="inline-flex items-center justify-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-destructive/5" style={{ borderColor: 'hsl(var(--destructive) / 0.2)', color: 'hsl(var(--destructive))' }}>
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </div>
             </div>
           );
         })}
