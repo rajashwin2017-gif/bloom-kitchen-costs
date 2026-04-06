@@ -41,6 +41,12 @@ export default function MenuItemsPage() {
     setComponents(updated);
   };
 
+  const updateComponentUnit = (idx: number, unit: string) => {
+    const updated = [...components];
+    updated[idx] = { ...updated[idx], usageUnit: unit as Unit };
+    setComponents(updated);
+  };
+
   const removeComponent = (idx: number) => setComponents(components.filter((_, i) => i !== idx));
 
   const handleSubmit = () => {
