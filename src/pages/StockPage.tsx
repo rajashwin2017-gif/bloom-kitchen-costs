@@ -268,7 +268,7 @@ export default function StockPage() {
               {/* Quantity */}
               <div className="mb-3">
                 <span className="financial-number text-2xl font-bold" style={{ color: level !== 'healthy' ? color : undefined }}>
-                  {ing.stock}
+                  {Number.isInteger(ing.stock) ? ing.stock : parseFloat(ing.stock.toFixed(2))}
                 </span>
                 <span className="text-sm text-muted-foreground ml-1">{ing.unit}</span>
                 {ing.lowStockThreshold > 0 && (
