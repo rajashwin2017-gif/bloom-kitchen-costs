@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode, useCallback } from 'react';
+import { resolveMenuItemToIngredients } from '@/lib/stockHelpers';
 import { Ingredient, Recipe, MenuItem, StockAdjustment, TrainingDocument } from '@/types/restaurant';
 import { sampleIngredients, sampleRecipes, sampleMenuItems, sampleTrainingDocs } from '@/data/sampleData';
 
@@ -86,13 +87,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const sellMenuItem = useCallback((itemId: string, quantity: number) => {
     const item = menuItems.find(m => m.id === itemId);
     if (!item) return;
-    // Deduct ingredient stock
-    for (const comp of item.components) {
-      if (comp.type === 'ingredient') {
-        adjustStock(comp.id, comp.quantity * quantity, 'deduct', `Sold ${quantity}x ${item.name}`);
-      }
+    // Deep resolve: break sub-recipes into base ingredients
+    const deductions = resolveMenuItemToIngredients(item, ingredients, recipes, quantity);
+    for (const ded of deductions) {
+      adjustStock(ded.ingredientId, ded.quantity, 'deduct', `Sold ${quantity}x ${item.name}`);
     }
-  }, [menuItems, adjustStock]);
+  }, [menuItems, ingredients, recipes, adjustStock]);
 
   return (
     <AppContext.Provider value={{
