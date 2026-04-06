@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useAppState } from '@/context/AppContext';
-import { getMenuItemCost, formatCurrency, formatPercentage, exportToCSV } from '@/lib/costEngine';
+import { getMenuItemCost, formatCurrency, formatPercentage, exportToCSV, getCompatibleUnits } from '@/lib/costEngine';
 import { Plus, Trash2, Download, X, Check, ChevronDown } from 'lucide-react';
-import { MenuItem, RecipeComponent } from '@/types/restaurant';
+import { MenuItem, RecipeComponent, Unit } from '@/types/restaurant';
 
 export default function MenuItemsPage() {
   const { ingredients, recipes, menuItems, addMenuItem, updateMenuItem, deleteMenuItem } = useAppState();
