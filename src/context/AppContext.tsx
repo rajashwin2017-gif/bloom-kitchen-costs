@@ -77,7 +77,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (type === 'add') newStock += quantity;
       else if (type === 'deduct') newStock -= quantity;
       else newStock = quantity;
-      return { ...i, stock: Math.max(0, newStock) };
+      return { ...i, stock: Math.max(0, Math.round(newStock * 1000) / 1000) };
     }));
     setStockAdjustments(prev => [...prev, {
       id: genId(), ingredientId, quantity, type, reason, date: new Date().toISOString()
