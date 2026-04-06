@@ -29,21 +29,24 @@ export function getRecipeCost(
       const ing = ingredients.find(i => i.id === comp.id);
       if (ing) {
         const costs = getIngredientCost(ing);
-        const cost = costs.costPerUsableUnit * comp.quantity;
-        const waste = costs.wastageLoss * (comp.quantity / ing.usableQuantity);
+        // Convert usage quantity to ingredient's base unit
+        const baseQty = comp.usageUnit ? convertUnit(comp.quantity, comp.usageUnit, ing.unit) : comp.quantity;
+        const cost = costs.costPerUsableUnit * baseQty;
+        const waste = costs.wastageLoss * (baseQty / ing.usableQuantity);
         totalCost += cost;
         wastageLoss += waste;
-        componentCosts.push({ name: ing.name, cost, quantity: comp.quantity, unit: ing.unit });
+        componentCosts.push({ name: ing.name, cost, quantity: comp.quantity, unit: comp.usageUnit || ing.unit });
       }
     } else {
       const subRecipe = recipes.find(r => r.id === comp.id);
       if (subRecipe) {
         const subCost = getRecipeCost(subRecipe, ingredients, recipes, new Set(visited));
         const costPerUnit = subCost.totalCost / subRecipe.yieldQuantity;
-        const cost = costPerUnit * comp.quantity;
+        const baseQty = comp.usageUnit ? convertUnit(comp.quantity, comp.usageUnit, subRecipe.yieldUnit) : comp.quantity;
+        const cost = costPerUnit * baseQty;
         totalCost += cost;
-        wastageLoss += subCost.wastageLoss * (comp.quantity / subRecipe.yieldQuantity);
-        componentCosts.push({ name: subRecipe.name, cost, quantity: comp.quantity, unit: subRecipe.yieldUnit });
+        wastageLoss += subCost.wastageLoss * (baseQty / subRecipe.yieldQuantity);
+        componentCosts.push({ name: subRecipe.name, cost, quantity: comp.quantity, unit: comp.usageUnit || subRecipe.yieldUnit });
       }
     }
   }
