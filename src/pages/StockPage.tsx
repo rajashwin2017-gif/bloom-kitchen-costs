@@ -413,8 +413,7 @@ function SummaryCard({ label, value, icon, alert }: {
   const alertColor = alert === 'critical' ? 'hsl(var(--loss))' : alert === 'warning' ? 'hsl(var(--warning))' : undefined;
   return (
     <div
-      className={`stat-card ${alert ? 'ring-1' : ''}`}
-      style={alert ? { borderColor: `${alertColor}33`, ringColor: `${alertColor}22` } : undefined}
+      className={`stat-card ${alert === 'critical' ? 'ring-1 ring-[hsl(var(--loss)/0.15)]' : alert === 'warning' ? 'ring-1 ring-[hsl(var(--warning)/0.15)]' : ''}`}
     >
       <div className="flex items-center gap-1.5 mb-2">
         <span className="text-muted-foreground" style={alertColor ? { color: alertColor } : undefined}>{icon}</span>
