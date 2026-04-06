@@ -88,7 +88,29 @@ export function getMenuItemCost(
 }
 
 export function formatCurrency(value: number): string {
-  return `$${value.toFixed(2)}`;
+  return `£${value.toFixed(2)}`;
+}
+
+// Unit conversion utilities
+const CONVERSION_MAP: Record<string, Record<string, number>> = {
+  kg: { kg: 1, g: 1000 },
+  g: { g: 1, kg: 0.001 },
+  litre: { litre: 1, ml: 1000 },
+  ml: { ml: 1, litre: 0.001 },
+  piece: { piece: 1 },
+};
+
+export function convertUnit(value: number, fromUnit: string, toUnit: string): number {
+  if (fromUnit === toUnit) return value;
+  const fromBase = CONVERSION_MAP[fromUnit];
+  if (!fromBase) return value;
+  const factor = fromBase[toUnit];
+  if (factor === undefined) return value;
+  return value * factor;
+}
+
+export function getCompatibleUnits(unit: string): string[] {
+  return Object.keys(CONVERSION_MAP[unit] || { [unit]: 1 });
 }
 
 export function formatPercentage(value: number): string {

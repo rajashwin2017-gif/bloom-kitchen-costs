@@ -15,6 +15,7 @@ export interface RecipeComponent {
   type: 'ingredient' | 'recipe';
   id: string;
   quantity: number;
+  usageUnit?: Unit;
 }
 
 export interface Recipe {
