@@ -29,21 +29,24 @@ export function getRecipeCost(
       const ing = ingredients.find(i => i.id === comp.id);
       if (ing) {
         const costs = getIngredientCost(ing);
-        const cost = costs.costPerUsableUnit * comp.quantity;
-        const waste = costs.wastageLoss * (comp.quantity / ing.usableQuantity);
+        // Convert usage quantity to ingredient's base unit
+        const baseQty = comp.usageUnit ? convertUnit(comp.quantity, comp.usageUnit, ing.unit) : comp.quantity;
+        const cost = costs.costPerUsableUnit * baseQty;
+        const waste = costs.wastageLoss * (baseQty / ing.usableQuantity);
         totalCost += cost;
         wastageLoss += waste;
-        componentCosts.push({ name: ing.name, cost, quantity: comp.quantity, unit: ing.unit });
+        componentCosts.push({ name: ing.name, cost, quantity: comp.quantity, unit: comp.usageUnit || ing.unit });
       }
     } else {
       const subRecipe = recipes.find(r => r.id === comp.id);
       if (subRecipe) {
         const subCost = getRecipeCost(subRecipe, ingredients, recipes, new Set(visited));
         const costPerUnit = subCost.totalCost / subRecipe.yieldQuantity;
-        const cost = costPerUnit * comp.quantity;
+        const baseQty = comp.usageUnit ? convertUnit(comp.quantity, comp.usageUnit, subRecipe.yieldUnit) : comp.quantity;
+        const cost = costPerUnit * baseQty;
         totalCost += cost;
-        wastageLoss += subCost.wastageLoss * (comp.quantity / subRecipe.yieldQuantity);
-        componentCosts.push({ name: subRecipe.name, cost, quantity: comp.quantity, unit: subRecipe.yieldUnit });
+        wastageLoss += subCost.wastageLoss * (baseQty / subRecipe.yieldQuantity);
+        componentCosts.push({ name: subRecipe.name, cost, quantity: comp.quantity, unit: comp.usageUnit || subRecipe.yieldUnit });
       }
     }
   }
@@ -65,21 +68,23 @@ export function getMenuItemCost(
       const ing = ingredients.find(i => i.id === comp.id);
       if (ing) {
         const costs = getIngredientCost(ing);
-        const cost = costs.costPerUsableUnit * comp.quantity;
-        const waste = costs.wastageLoss * (comp.quantity / ing.usableQuantity);
+        const baseQty = comp.usageUnit ? convertUnit(comp.quantity, comp.usageUnit, ing.unit) : comp.quantity;
+        const cost = costs.costPerUsableUnit * baseQty;
+        const waste = costs.wastageLoss * (baseQty / ing.usableQuantity);
         totalCost += cost;
         wastageLoss += waste;
-        componentCosts.push({ name: ing.name, cost, quantity: comp.quantity, unit: ing.unit });
+        componentCosts.push({ name: ing.name, cost, quantity: comp.quantity, unit: comp.usageUnit || ing.unit });
       }
     } else {
       const recipe = recipes.find(r => r.id === comp.id);
       if (recipe) {
         const recipeCost = getRecipeCost(recipe, ingredients, recipes);
         const costPerUnit = recipeCost.totalCost / recipe.yieldQuantity;
-        const cost = costPerUnit * comp.quantity;
+        const baseQty = comp.usageUnit ? convertUnit(comp.quantity, comp.usageUnit, recipe.yieldUnit) : comp.quantity;
+        const cost = costPerUnit * baseQty;
         totalCost += cost;
-        wastageLoss += recipeCost.wastageLoss * (comp.quantity / recipe.yieldQuantity);
-        componentCosts.push({ name: recipe.name, cost, quantity: comp.quantity, unit: recipe.yieldUnit });
+        wastageLoss += recipeCost.wastageLoss * (baseQty / recipe.yieldQuantity);
+        componentCosts.push({ name: recipe.name, cost, quantity: comp.quantity, unit: comp.usageUnit || recipe.yieldUnit });
       }
     }
   }
@@ -88,7 +93,29 @@ export function getMenuItemCost(
 }
 
 export function formatCurrency(value: number): string {
-  return `$${value.toFixed(2)}`;
+  return `£${value.toFixed(2)}`;
+}
+
+// Unit conversion utilities
+const CONVERSION_MAP: Record<string, Record<string, number>> = {
+  kg: { kg: 1, g: 1000 },
+  g: { g: 1, kg: 0.001 },
+  litre: { litre: 1, ml: 1000 },
+  ml: { ml: 1, litre: 0.001 },
+  piece: { piece: 1 },
+};
+
+export function convertUnit(value: number, fromUnit: string, toUnit: string): number {
+  if (fromUnit === toUnit) return value;
+  const fromBase = CONVERSION_MAP[fromUnit];
+  if (!fromBase) return value;
+  const factor = fromBase[toUnit];
+  if (factor === undefined) return value;
+  return value * factor;
+}
+
+export function getCompatibleUnits(unit: string): string[] {
+  return Object.keys(CONVERSION_MAP[unit] || { [unit]: 1 });
 }
 
 export function formatPercentage(value: number): string {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAppState } from '@/context/AppContext';
-import { getRecipeCost, formatCurrency, formatPercentage, exportToCSV } from '@/lib/costEngine';
+import { getRecipeCost, formatCurrency, formatPercentage, exportToCSV, getCompatibleUnits } from '@/lib/costEngine';
 import { Plus, Trash2, Download, X, Check, ChevronDown } from 'lucide-react';
 import { Recipe, RecipeComponent, Unit } from '@/types/restaurant';
 
@@ -30,13 +30,22 @@ export default function RecipesPage() {
 
   const addComponent = (type: 'ingredient' | 'recipe', id: string) => {
     if (components.find(c => c.id === id && c.type === type)) return;
-    setComponents([...components, { type, id, quantity: 0 }]);
+    const baseUnit = type === 'ingredient'
+      ? ingredients.find(i => i.id === id)?.unit
+      : recipes.find(r => r.id === id)?.yieldUnit;
+    setComponents([...components, { type, id, quantity: 0, usageUnit: baseUnit }]);
     setSearch('');
   };
 
   const updateComponent = (idx: number, qty: number) => {
     const updated = [...components];
     updated[idx] = { ...updated[idx], quantity: qty };
+    setComponents(updated);
+  };
+
+  const updateComponentUnit = (idx: number, unit: string) => {
+    const updated = [...components];
+    updated[idx] = { ...updated[idx], usageUnit: unit as Unit };
     setComponents(updated);
   };
 
@@ -130,15 +139,26 @@ export default function RecipesPage() {
 
             {components.length > 0 && (
               <div className="space-y-2">
-                {components.map((comp, idx) => (
-                  <div key={idx} className="flex items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors duration-100 hover:bg-muted/30">
-                    <span className="text-sm flex-1 font-medium">{getComponentName(comp)}</span>
-                    <input type="number" step="any" value={comp.quantity || ''} onChange={e => updateComponent(idx, parseFloat(e.target.value) || 0)}
-                      className="w-24 form-input text-right py-1.5" placeholder="Qty" />
-                    <span className="text-xs text-muted-foreground w-10">{getComponentUnit(comp)}</span>
-                    <button onClick={() => removeComponent(idx)} className="text-muted-foreground hover:text-destructive transition-colors"><X className="h-3.5 w-3.5" /></button>
-                  </div>
-                ))}
+                {components.map((comp, idx) => {
+                  const baseUnit = getComponentUnit(comp);
+                  const compatibleUnits = getCompatibleUnits(baseUnit);
+                  return (
+                    <div key={idx} className="flex items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors duration-100 hover:bg-muted/30">
+                      <span className="text-sm flex-1 font-medium">{getComponentName(comp)}</span>
+                      <input type="number" step="any" value={comp.quantity || ''} onChange={e => updateComponent(idx, parseFloat(e.target.value) || 0)}
+                        className="w-24 form-input text-right py-1.5" placeholder="Qty" />
+                      {compatibleUnits.length > 1 ? (
+                        <select value={comp.usageUnit || baseUnit} onChange={e => updateComponentUnit(idx, e.target.value)}
+                          className="w-16 form-input py-1.5 text-xs">
+                          {compatibleUnits.map(u => <option key={u} value={u}>{u}</option>)}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-muted-foreground w-16">{comp.usageUnit || baseUnit}</span>
+                      )}
+                      <button onClick={() => removeComponent(idx)} className="text-muted-foreground hover:text-destructive transition-colors"><X className="h-3.5 w-3.5" /></button>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
