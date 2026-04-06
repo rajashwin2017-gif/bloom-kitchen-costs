@@ -30,7 +30,10 @@ export default function RecipesPage() {
 
   const addComponent = (type: 'ingredient' | 'recipe', id: string) => {
     if (components.find(c => c.id === id && c.type === type)) return;
-    setComponents([...components, { type, id, quantity: 0 }]);
+    const baseUnit = type === 'ingredient'
+      ? ingredients.find(i => i.id === id)?.unit
+      : recipes.find(r => r.id === id)?.yieldUnit;
+    setComponents([...components, { type, id, quantity: 0, usageUnit: baseUnit }]);
     setSearch('');
   };
 
