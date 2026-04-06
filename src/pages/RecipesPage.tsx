@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAppState } from '@/context/AppContext';
-import { getRecipeCost, formatCurrency, formatPercentage, exportToCSV } from '@/lib/costEngine';
+import { getRecipeCost, formatCurrency, formatPercentage, exportToCSV, getCompatibleUnits } from '@/lib/costEngine';
 import { Plus, Trash2, Download, X, Check, ChevronDown } from 'lucide-react';
 import { Recipe, RecipeComponent, Unit } from '@/types/restaurant';
 
