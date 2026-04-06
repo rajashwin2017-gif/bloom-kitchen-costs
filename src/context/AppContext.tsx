@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode, useCallback } from 'react';
+import { resolveMenuItemToIngredients } from '@/lib/stockHelpers';
 import { Ingredient, Recipe, MenuItem, StockAdjustment, TrainingDocument } from '@/types/restaurant';
 import { sampleIngredients, sampleRecipes, sampleMenuItems, sampleTrainingDocs } from '@/data/sampleData';
 
