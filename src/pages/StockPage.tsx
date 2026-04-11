@@ -95,13 +95,13 @@ export default function StockPage() {
   return (
     <div className="animate-fade-in space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Stock</h1>
-          <p className="text-sm text-muted-foreground mt-1">{ingredients.length} ingredients tracked</p>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Stock</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">{ingredients.length} ingredients tracked</p>
         </div>
-        <button onClick={() => setShowSale(!showSale)} className="btn-primary">
-          <ShoppingCart className="h-4 w-4" /> Record Sale
+        <button onClick={() => setShowSale(!showSale)} className="btn-primary text-xs sm:text-sm">
+          <ShoppingCart className="h-4 w-4" /> <span className="hidden sm:inline">Record</span> Sale
         </button>
       </div>
 

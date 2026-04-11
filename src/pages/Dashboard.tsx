@@ -36,9 +36,9 @@ export default function Dashboard() {
   const lowMarginItems = menuCosts.filter(m => m.margin < 30 && m.margin > 0).sort((a, b) => a.margin - b.margin);
 
   return (
-    <div className="animate-fade-in space-y-10">
+    <div className="animate-fade-in space-y-6 sm:space-y-10">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Dashboard</h1>
         <p className="text-muted-foreground text-sm mt-1">Profitability overview</p>
       </div>
 
