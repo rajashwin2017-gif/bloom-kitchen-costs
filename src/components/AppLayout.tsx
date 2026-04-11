@@ -4,19 +4,62 @@ import {
   Warehouse, ChevronLeft, Menu
 } from 'lucide-react';
 import { useState } from 'react';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const navItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/ingredients', label: 'Ingredients', icon: Package },
   { path: '/recipes', label: 'Recipes', icon: ChefHat },
-  { path: '/menu-items', label: 'Menu Items', icon: UtensilsCrossed },
+  { path: '/menu-items', label: 'Menu', icon: UtensilsCrossed },
   { path: '/stock', label: 'Stock', icon: Warehouse },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const isMobile = useIsMobile();
 
+  // Mobile: bottom tab bar
+  if (isMobile) {
+    return (
+      <div className="flex min-h-screen w-full flex-col">
+        <main className="flex-1 pb-20">
+          <div className="px-4 py-6">
+            {children}
+          </div>
+        </main>
+
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t bg-background/95 backdrop-blur-lg"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
+          {navItems.map(({ path, label, icon: Icon }) => {
+            const active = path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+            return (
+              <RouterNavLink
+                key={path}
+                to={path}
+                className="flex flex-1 flex-col items-center gap-0.5 py-2 transition-colors duration-150"
+              >
+                <Icon
+                  className="h-5 w-5"
+                  style={{ color: active ? 'hsl(var(--sidebar-active))' : 'hsl(var(--muted-foreground))' }}
+                />
+                <span
+                  className="text-[10px] font-medium"
+                  style={{ color: active ? 'hsl(var(--sidebar-active))' : 'hsl(var(--muted-foreground))' }}
+                >
+                  {label}
+                </span>
+              </RouterNavLink>
+            );
+          })}
+        </nav>
+      </div>
+    );
+  }
+
+  // Desktop: sidebar
   return (
     <div className="flex min-h-screen w-full">
       <aside
