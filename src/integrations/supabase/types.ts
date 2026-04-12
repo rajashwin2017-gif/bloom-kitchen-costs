@@ -14,7 +14,140 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      ingredients: {
+        Row: {
+          created_at: string
+          id: string
+          low_stock_threshold: number
+          name: string
+          purchase_price: number
+          purchase_quantity: number
+          stock: number
+          unit: Database["public"]["Enums"]["ingredient_unit"]
+          updated_at: string
+          usable_quantity: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          low_stock_threshold?: number
+          name: string
+          purchase_price?: number
+          purchase_quantity?: number
+          stock?: number
+          unit?: Database["public"]["Enums"]["ingredient_unit"]
+          updated_at?: string
+          usable_quantity?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          low_stock_threshold?: number
+          name?: string
+          purchase_price?: number
+          purchase_quantity?: number
+          stock?: number
+          unit?: Database["public"]["Enums"]["ingredient_unit"]
+          updated_at?: string
+          usable_quantity?: number
+        }
+        Relationships: []
+      }
+      menu_items: {
+        Row: {
+          category: string
+          components: Json
+          created_at: string
+          id: string
+          name: string
+          selling_price: number
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          components?: Json
+          created_at?: string
+          id?: string
+          name: string
+          selling_price?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          components?: Json
+          created_at?: string
+          id?: string
+          name?: string
+          selling_price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      recipes: {
+        Row: {
+          components: Json
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+          yield_quantity: number
+          yield_unit: Database["public"]["Enums"]["ingredient_unit"]
+        }
+        Insert: {
+          components?: Json
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+          yield_quantity?: number
+          yield_unit?: Database["public"]["Enums"]["ingredient_unit"]
+        }
+        Update: {
+          components?: Json
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          yield_quantity?: number
+          yield_unit?: Database["public"]["Enums"]["ingredient_unit"]
+        }
+        Relationships: []
+      }
+      stock_adjustments: {
+        Row: {
+          created_at: string
+          id: string
+          ingredient_id: string
+          quantity: number
+          reason: string
+          type: Database["public"]["Enums"]["stock_adjustment_type"]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ingredient_id: string
+          quantity?: number
+          reason?: string
+          type: Database["public"]["Enums"]["stock_adjustment_type"]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ingredient_id?: string
+          quantity?: number
+          reason?: string
+          type?: Database["public"]["Enums"]["stock_adjustment_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_adjustments_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +156,8 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      ingredient_unit: "kg" | "g" | "litre" | "ml" | "piece"
+      stock_adjustment_type: "add" | "deduct" | "manual"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +284,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      ingredient_unit: ["kg", "g", "litre", "ml", "piece"],
+      stock_adjustment_type: ["add", "deduct", "manual"],
+    },
   },
 } as const
