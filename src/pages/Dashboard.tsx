@@ -112,28 +112,40 @@ export default function Dashboard() {
       {/* Menu Performance — decision view */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="stat-card">
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-5">Menu Performance</h2>
-          <div className="space-y-1">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Menu Performance</h2>
+            <span className="text-[10px] text-muted-foreground">{menuCosts.length} items</span>
+          </div>
+          <div className="space-y-0.5">
             {menuCosts.sort((a, b) => a.margin - b.margin).map(m => {
               const isLowMargin = m.margin < 30;
+              const isHealthy = m.margin >= 50;
+              const dotColor = isLowMargin
+                ? 'hsl(var(--loss))'
+                : isHealthy
+                ? 'hsl(var(--profit))'
+                : 'hsl(var(--warning))';
               const mostExpensive = m.componentCosts.length
                 ? m.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b)
                 : null;
               return (
-                <div key={m.id} className="flex items-center justify-between py-3 group">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{m.name}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {formatCurrency(m.cost)} cost
-                      {mostExpensive && <span className="ml-1.5 opacity-70">· driven by {mostExpensive.name}</span>}
-                    </p>
+                <div key={m.id} className="item-row group">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <span className="item-dot" style={{ background: dotColor }} />
+                    <div className="flex-1 min-w-0">
+                      <p className="item-name truncate">{m.name}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        {formatCurrency(m.cost)} cost
+                        {mostExpensive && <span className="ml-1.5 opacity-70">· driven by <span className="font-medium text-foreground/70">{mostExpensive.name}</span></span>}
+                      </p>
+                    </div>
                   </div>
                   <div className="text-right ml-4 flex items-center gap-3">
                     <div>
                       <p className="financial-number text-sm font-semibold" style={{ color: m.profit >= 0 ? 'hsl(var(--profit))' : 'hsl(var(--loss))' }}>
                         {formatCurrency(m.profit)}
                       </p>
-                      <span className={`text-[11px] ${isLowMargin ? 'text-[hsl(var(--loss))]' : m.margin >= 50 ? 'text-[hsl(var(--profit))]' : 'text-muted-foreground'}`}>
+                      <span className={`text-[11px] ${isLowMargin ? 'text-[hsl(var(--loss))]' : isHealthy ? 'text-[hsl(var(--profit))]' : 'text-muted-foreground'}`}>
                         {formatPercentage(m.margin)}
                       </span>
                     </div>
@@ -144,6 +156,9 @@ export default function Dashboard() {
                 </div>
               );
             })}
+            {menuCosts.length === 0 && (
+              <p className="text-sm text-muted-foreground py-6 text-center">No menu items yet</p>
+            )}
           </div>
         </div>
 
