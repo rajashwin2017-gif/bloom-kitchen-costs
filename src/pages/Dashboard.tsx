@@ -244,15 +244,21 @@ function InsightCard({ icon, title, detail, items }: {
           {detail && <p className="text-[10px] text-muted-foreground">{detail}</p>}
         </div>
       </div>
-      <div className="space-y-2">
-        {items.map((item, i) => (
-          <div key={i} className="flex justify-between items-center text-sm">
-            <span>{item.label}</span>
-            <span className={item.tone === 'negative' ? 'badge-danger' : item.tone === 'warning' ? 'badge-warning' : 'badge-success'}>
-              {item.value}
-            </span>
-          </div>
-        ))}
+      <div className="space-y-0.5">
+        {items.map((item, i) => {
+          const dotColor = item.tone === 'negative' ? 'hsl(var(--loss))' : item.tone === 'warning' ? 'hsl(var(--warning))' : 'hsl(var(--profit))';
+          return (
+            <div key={i} className="item-row">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="item-dot" style={{ background: dotColor }} />
+                <span className="item-name truncate">{item.label}</span>
+              </div>
+              <span className={item.tone === 'negative' ? 'badge-danger shrink-0' : item.tone === 'warning' ? 'badge-warning shrink-0' : 'badge-success shrink-0'}>
+                {item.value}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
