@@ -100,7 +100,7 @@ export default function Dashboard() {
                 <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Top Cost Driver</h3>
               </div>
               <p className="financial-number text-2xl font-bold">{formatCurrency(topCostDriver.cost)}</p>
-              <p className="text-sm text-muted-foreground mt-1">{topCostDriver.name}</p>
+              <p className="item-name mt-1">{topCostDriver.name}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 Highest single component cost across menu
               </p>
