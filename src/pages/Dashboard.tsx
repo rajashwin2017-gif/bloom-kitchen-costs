@@ -171,10 +171,10 @@ export default function Dashboard() {
                 <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Most Expensive Item</h2>
               </div>
               <p className="financial-number text-2xl font-bold">{formatCurrency(topCostItem.cost)}</p>
-              <p className="text-sm text-muted-foreground mt-1">{topCostItem.name}</p>
+              <p className="item-name mt-1">{topCostItem.name}</p>
               {topCostItem.componentCosts.length > 0 && (
                 <p className="text-[11px] text-muted-foreground mt-2">
-                  Biggest driver: {topCostItem.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b).name}
+                  Biggest driver: <span className="font-medium text-foreground/80">{topCostItem.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b).name}</span>
                 </p>
               )}
             </div>
@@ -186,11 +186,14 @@ export default function Dashboard() {
                 <AlertTriangle className="h-4 w-4" style={{ color: 'hsl(var(--warning))' }} />
                 <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Low Stock</h2>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-0.5">
                 {lowStockItems.map(i => (
-                  <div key={i.id} className="flex justify-between items-center text-sm">
-                    <span>{i.name}</span>
-                    <span className="badge-danger">{i.stock} {i.unit}</span>
+                  <div key={i.id} className="item-row">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="item-dot" style={{ background: 'hsl(var(--loss))' }} />
+                      <span className="item-name truncate">{i.name}</span>
+                    </div>
+                    <span className="badge-danger shrink-0">{i.stock} {i.unit}</span>
                   </div>
                 ))}
               </div>
