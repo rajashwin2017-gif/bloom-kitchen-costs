@@ -100,7 +100,7 @@ export default function Dashboard() {
                 <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Top Cost Driver</h3>
               </div>
               <p className="financial-number text-2xl font-bold">{formatCurrency(topCostDriver.cost)}</p>
-              <p className="text-sm text-muted-foreground mt-1">{topCostDriver.name}</p>
+              <p className="item-name mt-1">{topCostDriver.name}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 Highest single component cost across menu
               </p>
@@ -112,28 +112,40 @@ export default function Dashboard() {
       {/* Menu Performance — decision view */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="stat-card">
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-5">Menu Performance</h2>
-          <div className="space-y-1">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Menu Performance</h2>
+            <span className="text-[10px] text-muted-foreground">{menuCosts.length} items</span>
+          </div>
+          <div className="space-y-0.5">
             {menuCosts.sort((a, b) => a.margin - b.margin).map(m => {
               const isLowMargin = m.margin < 30;
+              const isHealthy = m.margin >= 50;
+              const dotColor = isLowMargin
+                ? 'hsl(var(--loss))'
+                : isHealthy
+                ? 'hsl(var(--profit))'
+                : 'hsl(var(--warning))';
               const mostExpensive = m.componentCosts.length
                 ? m.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b)
                 : null;
               return (
-                <div key={m.id} className="flex items-center justify-between py-3 group">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{m.name}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {formatCurrency(m.cost)} cost
-                      {mostExpensive && <span className="ml-1.5 opacity-70">· driven by {mostExpensive.name}</span>}
-                    </p>
+                <div key={m.id} className="item-row group">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <span className="item-dot" style={{ background: dotColor }} />
+                    <div className="flex-1 min-w-0">
+                      <p className="item-name truncate">{m.name}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        {formatCurrency(m.cost)} cost
+                        {mostExpensive && <span className="ml-1.5 opacity-70">· driven by <span className="font-medium text-foreground/70">{mostExpensive.name}</span></span>}
+                      </p>
+                    </div>
                   </div>
                   <div className="text-right ml-4 flex items-center gap-3">
                     <div>
                       <p className="financial-number text-sm font-semibold" style={{ color: m.profit >= 0 ? 'hsl(var(--profit))' : 'hsl(var(--loss))' }}>
                         {formatCurrency(m.profit)}
                       </p>
-                      <span className={`text-[11px] ${isLowMargin ? 'text-[hsl(var(--loss))]' : m.margin >= 50 ? 'text-[hsl(var(--profit))]' : 'text-muted-foreground'}`}>
+                      <span className={`text-[11px] ${isLowMargin ? 'text-[hsl(var(--loss))]' : isHealthy ? 'text-[hsl(var(--profit))]' : 'text-muted-foreground'}`}>
                         {formatPercentage(m.margin)}
                       </span>
                     </div>
@@ -144,6 +156,9 @@ export default function Dashboard() {
                 </div>
               );
             })}
+            {menuCosts.length === 0 && (
+              <p className="text-sm text-muted-foreground py-6 text-center">No menu items yet</p>
+            )}
           </div>
         </div>
 
@@ -156,10 +171,10 @@ export default function Dashboard() {
                 <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Most Expensive Item</h2>
               </div>
               <p className="financial-number text-2xl font-bold">{formatCurrency(topCostItem.cost)}</p>
-              <p className="text-sm text-muted-foreground mt-1">{topCostItem.name}</p>
+              <p className="item-name mt-1">{topCostItem.name}</p>
               {topCostItem.componentCosts.length > 0 && (
                 <p className="text-[11px] text-muted-foreground mt-2">
-                  Biggest driver: {topCostItem.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b).name}
+                  Biggest driver: <span className="font-medium text-foreground/80">{topCostItem.componentCosts.reduce((a, b) => a.cost > b.cost ? a : b).name}</span>
                 </p>
               )}
             </div>
@@ -171,11 +186,14 @@ export default function Dashboard() {
                 <AlertTriangle className="h-4 w-4" style={{ color: 'hsl(var(--warning))' }} />
                 <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Low Stock</h2>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-0.5">
                 {lowStockItems.map(i => (
-                  <div key={i.id} className="flex justify-between items-center text-sm">
-                    <span>{i.name}</span>
-                    <span className="badge-danger">{i.stock} {i.unit}</span>
+                  <div key={i.id} className="item-row">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="item-dot" style={{ background: 'hsl(var(--loss))' }} />
+                      <span className="item-name truncate">{i.name}</span>
+                    </div>
+                    <span className="badge-danger shrink-0">{i.stock} {i.unit}</span>
                   </div>
                 ))}
               </div>
@@ -226,15 +244,21 @@ function InsightCard({ icon, title, detail, items }: {
           {detail && <p className="text-[10px] text-muted-foreground">{detail}</p>}
         </div>
       </div>
-      <div className="space-y-2">
-        {items.map((item, i) => (
-          <div key={i} className="flex justify-between items-center text-sm">
-            <span>{item.label}</span>
-            <span className={item.tone === 'negative' ? 'badge-danger' : item.tone === 'warning' ? 'badge-warning' : 'badge-success'}>
-              {item.value}
-            </span>
-          </div>
-        ))}
+      <div className="space-y-0.5">
+        {items.map((item, i) => {
+          const dotColor = item.tone === 'negative' ? 'hsl(var(--loss))' : item.tone === 'warning' ? 'hsl(var(--warning))' : 'hsl(var(--profit))';
+          return (
+            <div key={i} className="item-row">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="item-dot" style={{ background: dotColor }} />
+                <span className="item-name truncate">{item.label}</span>
+              </div>
+              <span className={item.tone === 'negative' ? 'badge-danger shrink-0' : item.tone === 'warning' ? 'badge-warning shrink-0' : 'badge-success shrink-0'}>
+                {item.value}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
