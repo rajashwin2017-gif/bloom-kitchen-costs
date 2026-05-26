@@ -254,8 +254,13 @@ export default function RecipesPage() {
           return (
             <div key={recipe.id} className="stat-card">
               <div className="flex items-center justify-between cursor-pointer" onClick={() => setExpandedId(expanded ? null : recipe.id)}>
-                <div>
-                  <h3 className="font-medium text-sm">{recipe.name}</h3>
+                <div className="min-w-0">
+                  <h3 className="font-medium text-sm flex items-center gap-2">
+                    {recipe.name}
+                    {cost.totalCost > 0 && (cost.totalCost / recipe.yieldQuantity) < 0.01 && (
+                      <span className="badge-warning text-[10px]" title="Per-unit cost looks too low — yield may be wrong">Check yield</span>
+                    )}
+                  </h3>
                   <p className="text-xs text-muted-foreground">{recipe.components.length} components · {recipe.yieldQuantity} {recipe.yieldUnit}</p>
                 </div>
                 <div className="flex items-center gap-3">
