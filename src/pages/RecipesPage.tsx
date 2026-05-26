@@ -105,7 +105,7 @@ export default function RecipesPage() {
               <button onClick={resetForm} className="text-muted-foreground hover:text-foreground transition-colors"><X className="h-4 w-4" /></button>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 mb-5">
+            <div className="grid grid-cols-3 gap-4 mb-2">
               <div>
                 <label className="form-label">Name</label>
                 <input value={name} onChange={e => setName(e.target.value)} className="form-input" />
@@ -121,6 +121,19 @@ export default function RecipesPage() {
                 </select>
               </div>
             </div>
+            {(() => {
+              const q = parseFloat(yieldQty) || 0;
+              if ((yieldUnit === 'kg' || yieldUnit === 'litre') && q >= 1000) {
+                const smallUnit = yieldUnit === 'kg' ? 'g' : 'ml';
+                return (
+                  <div className="mb-4 flex items-center justify-between rounded-lg border px-3 py-2 text-xs" style={{ borderColor: 'hsl(var(--warning) / 0.4)', background: 'hsl(var(--warning) / 0.08)' }}>
+                    <span>That yield is unusually large for <strong>{yieldUnit}</strong>. Did you mean <strong>{q} {smallUnit}</strong> (= {q / 1000} {yieldUnit})?</span>
+                    <button type="button" onClick={() => setYieldQty(String(q / 1000))} className="ml-3 underline font-medium whitespace-nowrap">Fix to {q / 1000} {yieldUnit}</button>
+                  </div>
+                );
+              }
+              return <div className="mb-3" />;
+            })()}
 
             <div className="mb-4">
               <label className="form-label">Add Component</label>
