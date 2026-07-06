@@ -64,12 +64,27 @@ export default function RecipesPage() {
   })() : null;
 
   const handleExport = () => {
-    const data = recipes.map(r => {
-      const c = getRecipeCost(r, ingredients, recipes);
-      return { Name: r.name, Yield: r.yieldQuantity, Unit: r.yieldUnit, TotalCost: c.totalCost.toFixed(2), CostPerUnit: (c.totalCost / r.yieldQuantity).toFixed(3) };
+    const rows: Record<string, unknown>[] = [];
+    recipes.forEach(r => {
+      if (r.components.length === 0) {
+        rows.push({ 'Recipe Name': r.name, 'Yield Quantity': r.yieldQuantity, 'Yield Unit': r.yieldUnit, 'Component Type': '', 'Component Name': '', 'Component Quantity': '', 'Component Unit': '' });
+        return;
+      }
+      r.components.forEach(comp => {
+        rows.push({
+          'Recipe Name': r.name,
+          'Yield Quantity': r.yieldQuantity,
+          'Yield Unit': r.yieldUnit,
+          'Component Type': comp.type,
+          'Component Name': getComponentName(comp),
+          'Component Quantity': comp.quantity,
+          'Component Unit': comp.usageUnit || getComponentUnit(comp),
+        });
+      });
     });
-    exportToCSV(data, 'recipes');
+    exportToCSV(rows, 'recipes');
   };
+
 
   const getComponentName = (comp: RecipeComponent) => {
     if (comp.type === 'ingredient') return ingredients.find(i => i.id === comp.id)?.name ?? 'Unknown';
