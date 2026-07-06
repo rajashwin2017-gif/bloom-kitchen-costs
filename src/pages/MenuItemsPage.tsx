@@ -75,12 +75,31 @@ export default function MenuItemsPage() {
   const liveMargin = liveCost && (parseFloat(sellingPrice) || 0) > 0 ? (liveProfit / (parseFloat(sellingPrice) || 1)) * 100 : 0;
 
   const handleExport = () => {
-    const data = menuItems.map(m => {
-      const c = getMenuItemCost(m, ingredients, recipes);
-      const profit = m.sellingPrice - c.totalCost;
-      return { Name: m.name, Category: m.category, Cost: c.totalCost.toFixed(2), SellingPrice: m.sellingPrice.toFixed(2), Profit: profit.toFixed(2), Margin: ((profit / m.sellingPrice) * 100).toFixed(1) + '%' };
-    });
-    exportToCSV(data, 'menu-items');
+    const rows: Record<string, string>[] = [];
+    for (const m of menuItems) {
+      if (m.components.length === 0) {
+        rows.push({
+          'Menu Item Name': m.name,
+          'Selling Price': m.sellingPrice.toFixed(2),
+          'Component Type': '',
+          'Component Name': '',
+          'Component Quantity': '',
+          'Component Unit': '',
+        });
+      } else {
+        for (const comp of m.components) {
+          rows.push({
+            'Menu Item Name': m.name,
+            'Selling Price': m.sellingPrice.toFixed(2),
+            'Component Type': comp.type === 'ingredient' ? 'Ingredient' : 'Recipe',
+            'Component Name': getComponentName(comp),
+            'Component Quantity': String(comp.quantity),
+            'Component Unit': comp.usageUnit || getComponentUnit(comp),
+          });
+        }
+      }
+    }
+    exportToCSV(rows, 'menu-items');
   };
 
   const filteredIngredients = ingredients.filter(i => i.name.toLowerCase().includes(search.toLowerCase()));
