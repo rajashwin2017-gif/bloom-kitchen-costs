@@ -26,6 +26,7 @@ export default function RecipesPage() {
   const startEdit = (r: Recipe) => {
     setEditingId(r.id); setName(r.name); setYieldQty(String(r.yieldQuantity));
     setYieldUnit(r.yieldUnit); setComponents([...r.components]); setShowForm(true);
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 50);
   };
 
   const addComponent = (type: 'ingredient' | 'recipe', id: string) => {
