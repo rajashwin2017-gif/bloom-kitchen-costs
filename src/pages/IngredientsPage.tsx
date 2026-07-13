@@ -41,7 +41,9 @@ export default function IngredientsPage() {
       usableQuantity: String(ing.usableQuantity), stock: String(ing.stock), lowStockThreshold: String(ing.lowStockThreshold),
     });
     setShowForm(true);
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 50);
   };
+
 
   const handleExport = () => {
     const data = ingredients.map(i => {
