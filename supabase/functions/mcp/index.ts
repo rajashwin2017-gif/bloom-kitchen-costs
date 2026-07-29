@@ -3,10 +3,10 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineMcp } from "npm:@lovable.dev/mcp-js@0.20.1";
 
 // src/lib/mcp/tools/list-ingredients.ts
-import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.1";
 
 // src/lib/mcp/supabase.ts
 import { createClient } from "npm:@supabase/supabase-js@^2.103.0";
@@ -37,7 +37,7 @@ var list_ingredients_default = defineTool({
 });
 
 // src/lib/mcp/tools/list-recipes.ts
-import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.1";
 var list_recipes_default = defineTool2({
   name: "list_recipes",
   title: "List recipes",
@@ -52,7 +52,7 @@ var list_recipes_default = defineTool2({
 });
 
 // src/lib/mcp/tools/list-menu-items.ts
-import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.1";
 var list_menu_items_default = defineTool3({
   name: "list_menu_items",
   title: "List menu items",
@@ -67,7 +67,7 @@ var list_menu_items_default = defineTool3({
 });
 
 // src/lib/mcp/tools/low-stock-report.ts
-import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.20.1";
 var low_stock_report_default = defineTool4({
   name: "low_stock_report",
   title: "Low stock report",
@@ -83,7 +83,7 @@ var low_stock_report_default = defineTool4({
 });
 
 // src/lib/mcp/tools/adjust-stock.ts
-import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.20.1";
 import { z } from "npm:zod@^4.4.3";
 var adjust_stock_default = defineTool5({
   name: "adjust_stock",
@@ -122,5 +122,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.20.0/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.20.1/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));

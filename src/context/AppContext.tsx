@@ -64,6 +64,7 @@ const mapStockAdj = (row: any): StockAdjustment => ({
 });
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [userId, setUserId] = useState<string | null>(null);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -74,6 +75,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Load all data on mount
   useEffect(() => {
     const load = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setUserId(session?.user?.id ?? null);
       const [ingRes, recRes, miRes, saRes] = await Promise.all([
         supabase.from('ingredients').select('*'),
         supabase.from('recipes').select('*'),
@@ -98,9 +101,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       usable_quantity: ing.usableQuantity,
       stock: ing.stock,
       low_stock_threshold: ing.lowStockThreshold,
+      user_id: userId,
     }).select().single();
     if (data && !error) setIngredients(prev => [...prev, mapIngredient(data)]);
-  }, []);
+  }, [userId]);
 
   const updateIngredient = useCallback(async (id: string, upd: Partial<Ingredient>) => {
     const dbData: any = {};
@@ -126,9 +130,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       components: recipe.components as unknown as Json,
       yield_quantity: recipe.yieldQuantity,
       yield_unit: recipe.yieldUnit,
+      user_id: userId,
     }).select().single();
     if (data && !error) setRecipes(prev => [...prev, mapRecipe(data)]);
-  }, []);
+  }, [userId]);
 
   const updateRecipe = useCallback(async (id: string, upd: Partial<Recipe>) => {
     const dbData: any = {};
@@ -151,9 +156,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       components: item.components as unknown as Json,
       selling_price: item.sellingPrice,
       category: item.category,
+      user_id: userId,
     }).select().single();
     if (data && !error) setMenuItems(prev => [...prev, mapMenuItem(data)]);
-  }, []);
+  }, [userId]);
 
   const updateMenuItem = useCallback(async (id: string, upd: Partial<MenuItem>) => {
     const dbData: any = {};
@@ -190,9 +196,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       quantity,
       type,
       reason,
+      user_id: userId,
     }).select().single();
     if (data) setStockAdjustments(prev => [mapStockAdj(data), ...prev]);
-  }, [ingredients]);
+  }, [ingredients, userId]);
 
   const sellMenuItem = useCallback(async (itemId: string, quantity: number) => {
     const item = menuItems.find(m => m.id === itemId);
