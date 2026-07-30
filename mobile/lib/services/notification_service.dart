@@ -23,14 +23,25 @@ class NotificationService {
   Future<void> init() async {
     if (_initialized) return;
     dev.log('Initializing NotificationService...', name: 'NotificationService');
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const iosSettings = DarwinInitializationSettings();
-    await _plugin.initialize(
-      const InitializationSettings(android: androidSettings, iOS: iosSettings),
-    );
-    await _requestPermission();
-    _initialized = true;
-    dev.log('NotificationService initialized', name: 'NotificationService');
+    try {
+      // Must match android:icon in AndroidManifest (@mipmap/launcher_icon).
+      const androidSettings = AndroidInitializationSettings('@mipmap/launcher_icon');
+      const iosSettings = DarwinInitializationSettings();
+      await _plugin.initialize(
+        const InitializationSettings(android: androidSettings, iOS: iosSettings),
+      );
+      await _requestPermission();
+      _initialized = true;
+      dev.log('NotificationService initialized', name: 'NotificationService');
+    } catch (e, st) {
+      // Don't block app launch if notifications fail to set up.
+      dev.log(
+        'NotificationService init failed: $e',
+        name: 'NotificationService',
+        error: e,
+        stackTrace: st,
+      );
+    }
   }
 
   Future<void> _requestPermission() async {

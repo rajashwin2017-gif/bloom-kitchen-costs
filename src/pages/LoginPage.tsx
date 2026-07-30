@@ -39,7 +39,11 @@ export default function LoginPage() {
         navigate('/');
       }
     } else {
-      const { data, error: err } = await supabase.auth.signUp({ email, password });
+      const { data, error: err } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: 'https://zenchef.potatopos.com' },
+      });
       if (err) {
         setError(err.message);
         setSubmitting(false);
