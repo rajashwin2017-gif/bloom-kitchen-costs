@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/kitchen_repository.dart';
 import '../../services/notification_service.dart';
+import '../../services/update_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -17,4 +18,5 @@ void configureDependencies() {
   getIt.registerLazySingleton<AuthRepository>(() => AuthRepository(client));
   getIt.registerLazySingleton<KitchenRepository>(() => KitchenRepository(client));
   getIt.registerLazySingleton<NotificationService>(() => NotificationService());
+  getIt.registerLazySingleton<UpdateService>(() => UpdateService(client));
 }

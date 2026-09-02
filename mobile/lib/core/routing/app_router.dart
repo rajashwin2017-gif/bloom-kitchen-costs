@@ -18,8 +18,9 @@ import '../../features/settings/view/settings_page.dart';
 import '../../features/stock/view/stock_page.dart';
 import '../widgets/app_shell.dart';
 
-GoRouter buildRouter(AuthBloc authBloc) {
+GoRouter buildRouter(AuthBloc authBloc, {GlobalKey<NavigatorState>? navigatorKey}) {
   return GoRouter(
+    navigatorKey: navigatorKey,
     initialLocation: '/splash',
     refreshListenable: GoRouterRefreshStream(authBloc.stream),
     redirect: (context, state) {
