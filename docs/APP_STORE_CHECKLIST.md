@@ -30,7 +30,7 @@ Track Phase 4 App Store prep. Replace `<your-domain>` with the live web host.
 
 ## App Store Connect
 
-- [ ] Create app record (bundle `com.costchef.costchef_mobile`)
+- [ ] Create app record (bundle `com.potato.zenchef`)
 - [ ] Paste listing copy from [`APP_STORE_LISTING.md`](./APP_STORE_LISTING.md)
 - [ ] Set Privacy Policy URL + Support URL
 - [ ] Fill App Privacy from [`APP_PRIVACY_NUTRITION_LABELS.md`](./APP_PRIVACY_NUTRITION_LABELS.md)

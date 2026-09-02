@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/cost_engine.dart';
 import '../../../core/utils/stock_helpers.dart';
+import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/badge_chip.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/stat_card.dart';
@@ -68,7 +69,7 @@ class _StockView extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: () async => context.read<KitchenBloc>().add(const LoadKitchenData()),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + AppShell.bottomContentInset(context)),
               children: [
                 Text('${state.ingredients.length} ingredients tracked', style: TextStyle(color: t.mutedForeground, fontSize: 12)),
                 const SizedBox(height: 12),

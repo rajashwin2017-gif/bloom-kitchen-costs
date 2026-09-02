@@ -1,0 +1,6 @@
+# git_url comes from the MATCH_GIT_URL env var (match reads it natively).
+# Re-uses the same private certificates repo as the other potato apps
+# (team XWDXGKRXW3) — match namespaces assets by app_identifier.
+storage_mode("git")
+type("appstore")
+app_identifier(["com.potato.zenchef"])

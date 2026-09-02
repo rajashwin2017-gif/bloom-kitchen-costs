@@ -1,0 +1,156 @@
+default_platform(:ios)
+require "json"
+
+BUNDLE_ID = "com.potato.zenchef"
+
+platform :ios do
+  desc "Fetch or create the App Store signing cert + provisioning profile. Usage: fastlane ios signing [readonly:true]"
+  lane :signing do |options|
+    match(
+      type: "appstore",
+      app_identifier: BUNDLE_ID,
+      readonly: options.fetch(:readonly, false)
+    )
+  end
+
+  desc "Check a version/build can be uploaded, before spending time on a build. " \
+       "Usage: fastlane ios preflight version:1.0.0 build:2 lane:beta"
+  lane :preflight do |options|
+    version = options[:version] || UI.user_error!("preflight needs version:")
+    build   = options[:build] && options[:build].to_i
+
+    key = asc_api_key
+
+    # 1. Is this version string still open for new builds? Once a version has
+    #    been submitted/approved its train closes (App Store Connect errors
+    #    90186 "train closed" / 90062 "must be higher than approved version").
+    #    Apple normalises versions, so 1.0.0 == 1.0 — compare numerically.
+    closed =
+      begin
+        closed_version_strings(key)
+      rescue => e
+        UI.important("Skipping the version check — #{e.class}: #{e.message}")
+        nil
+      end
+    if closed && !closed.empty?
+      target = Gem::Version.new(version)
+      blocker = closed.find { |v| Gem::Version.new(v) >= target }
+      if blocker
+        UI.user_error!(
+          "Version #{version} is not higher than #{blocker}, which is already " \
+          "submitted/approved on App Store Connect (closed: #{closed.join(', ')}). " \
+          "Bump 'version:' in pubspec.yaml above #{closed.map { |v| Gem::Version.new(v) }.max}."
+        )
+      end
+      UI.success("Version #{version} clears the highest closed version (#{closed.join(', ')})")
+    elsif closed
+      UI.success("No closed App Store versions — #{version} is fine")
+    end
+
+    # 2. Is the build number higher than what's already on TestFlight for this version?
+    if build
+      latest =
+        begin
+          latest_testflight_build_number(
+            app_identifier: BUNDLE_ID, version: version, api_key: key, initial_build_number: 0
+          )
+        rescue => e
+          UI.important("Skipping the build-number check — #{e.class}: #{e.message}")
+          nil
+        end
+      if latest && build == latest
+        UI.user_error!(
+          "Build #{version} (#{build}) is already on TestFlight. If you have new changes, " \
+          "bump the +N in pubspec.yaml; otherwise there's nothing to upload."
+        )
+      elsif latest && build < latest
+        UI.user_error!(
+          "Build #{build} is behind the latest TestFlight build #{latest} for #{version}. " \
+          "Bump the +N in pubspec.yaml above #{latest}."
+        )
+      elsif latest
+        UI.success("Build #{build} > latest uploaded (#{latest})")
+      end
+    end
+  end
+
+  desc "Upload the pre-built IPA to TestFlight. Run `flutter build ipa` first."
+  lane :beta do
+    upload_to_testflight(
+      app_identifier: BUNDLE_ID,
+      ipa: ipa_path,
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Upload the pre-built IPA to App Store Connect (no auto-submit)."
+  lane :release do
+    upload_to_app_store(
+      app_identifier: BUNDLE_ID,
+      ipa: ipa_path,
+      skip_metadata: !Dir.exist?(metadata_dir),
+      skip_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true,
+      metadata_path: metadata_dir
+    )
+  end
+
+  # --- helpers --------------------------------------------------------------
+
+  def ipa_path
+    path = Dir[File.expand_path("../../build/ios/ipa/*.ipa", __dir__)].first
+    UI.user_error!("No .ipa in build/ios/ipa/ — run `flutter build ipa --release` first") unless path
+    path
+  end
+
+  def metadata_dir
+    File.expand_path("metadata", __dir__)
+  end
+
+  # Build an api_key hash from the JSON pointed at by APP_STORE_CONNECT_API_KEY_PATH.
+  # Handles both JSON shapes: inline PEM ("key") or a path ("key_filepath").
+  def asc_api_key
+    path = ENV["APP_STORE_CONNECT_API_KEY_PATH"] || UI.user_error!("Set APP_STORE_CONNECT_API_KEY_PATH")
+    json = JSON.parse(File.read(path))
+    args = {
+      key_id:    json["key_id"],
+      issuer_id: json["issuer_id"],
+      duration:  json["duration"] || 1200,
+      in_house:  json.fetch("in_house", false)
+    }
+    if !json["key_filepath"].to_s.empty?
+      args[:key_filepath] = json["key_filepath"]
+    elsif !json["key"].to_s.empty?
+      args[:key_content] = json["key"]
+      args[:is_key_content_base64] = json.fetch("is_key_content_base64", false)
+    else
+      UI.user_error!("#{path} has neither 'key_filepath' nor 'key'")
+    end
+    app_store_connect_api_key(**args)
+  end
+
+  # Version strings on App Store Connect whose train no longer accepts new builds.
+  def closed_version_strings(key)
+    require "spaceship"
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+      key_id:    key[:key_id],
+      issuer_id: key[:issuer_id],
+      key:       key[:key],
+      duration:  key[:duration],
+      in_house:  key[:in_house]
+    )
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("App #{BUNDLE_ID} not found on App Store Connect for this account") unless app
+
+    editable = %w[
+      PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED REJECTED METADATA_REJECTED
+      INVALID_BINARY WAITING_FOR_REVIEW
+    ]
+    app.get_app_store_versions(filter: { platform: "IOS" })
+       .reject { |v| editable.include?(v.app_store_state || v.app_version_state) }
+       .map(&:version_string)
+       .uniq
+  end
+end

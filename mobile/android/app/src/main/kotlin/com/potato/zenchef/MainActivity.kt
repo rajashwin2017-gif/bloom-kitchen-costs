@@ -1,4 +1,4 @@
-package com.costchef.costchef_mobile
+package com.potato.zenchef
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -8,7 +8,7 @@
 PRODUCT_NAME = costchef_mobile
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.costchef.costchefMobile
+PRODUCT_BUNDLE_IDENTIFIER = com.potato.zenchef
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.costchef. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 com.potato. All rights reserved.

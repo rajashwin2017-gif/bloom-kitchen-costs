@@ -34,6 +34,123 @@ class KitchenBloc extends Bloc<KitchenEvent, KitchenState> {
     on<AdjustStockRequested>(_onAdjustStock);
     on<SellMenuItemRequested>(_onSellMenuItem);
     on<KitchenMessageCleared>((event, emit) => emit(state.copyWith(clearError: true, clearSuccess: true)));
+    on<ImportIngredientsRequested>(_onImportIngredients);
+    on<ImportRecipesRequested>(_onImportRecipes);
+    on<ImportMenuItemsRequested>(_onImportMenuItems);
+  }
+
+  Future<void> _onImportIngredients(ImportIngredientsRequested event, Emitter<KitchenState> emit) async {
+    if (event.items.isEmpty) {
+      emit(state.copyWith(error: 'Nothing to import — no valid ingredient rows found.', clearSuccess: true));
+      return;
+    }
+    var ingredients = [...state.ingredients];
+    var added = 0, updated = 0, failed = 0;
+    final total = event.items.length;
+    emit(state.copyWith(importProgress: 0, clearError: true, clearSuccess: true));
+    for (var i = 0; i < total; i++) {
+      final draft = event.items[i];
+      final existing = ingredients.where((x) => x.name.toLowerCase() == draft.name.toLowerCase()).firstOrNull;
+      try {
+        if (existing != null) {
+          final row = await _repository.updateIngredient(existing.id, draft.toInsertJson());
+          ingredients = [for (final x in ingredients) if (x.id == row.id) row else x];
+          updated++;
+        } else {
+          final row = await _repository.addIngredient(draft);
+          ingredients = [...ingredients, row];
+          added++;
+        }
+      } catch (_) {
+        failed++;
+      }
+      emit(state.copyWith(importProgress: (i + 1) / total));
+    }
+    emit(state.copyWith(
+      ingredients: ingredients,
+      successMessage: _importSummary('ingredient', added, updated, failed),
+      clearImportProgress: true,
+      clearError: true,
+    ));
+  }
+
+  Future<void> _onImportRecipes(ImportRecipesRequested event, Emitter<KitchenState> emit) async {
+    if (event.items.isEmpty) {
+      emit(state.copyWith(error: 'Nothing to import — no valid recipe rows found.', clearSuccess: true));
+      return;
+    }
+    var recipes = [...state.recipes];
+    var added = 0, updated = 0, failed = 0;
+    final total = event.items.length;
+    emit(state.copyWith(importProgress: 0, clearError: true, clearSuccess: true));
+    for (var i = 0; i < total; i++) {
+      final draft = event.items[i];
+      final existing = recipes.where((x) => x.name.toLowerCase() == draft.name.toLowerCase()).firstOrNull;
+      try {
+        if (existing != null) {
+          final row = await _repository.updateRecipe(existing.id, draft.toInsertJson());
+          recipes = [for (final x in recipes) if (x.id == row.id) row else x];
+          updated++;
+        } else {
+          final row = await _repository.addRecipe(draft);
+          recipes = [...recipes, row];
+          added++;
+        }
+      } catch (_) {
+        failed++;
+      }
+      emit(state.copyWith(importProgress: (i + 1) / total));
+    }
+    emit(state.copyWith(
+      recipes: recipes,
+      successMessage: _importSummary('recipe', added, updated, failed),
+      clearImportProgress: true,
+      clearError: true,
+    ));
+  }
+
+  Future<void> _onImportMenuItems(ImportMenuItemsRequested event, Emitter<KitchenState> emit) async {
+    if (event.items.isEmpty) {
+      emit(state.copyWith(error: 'Nothing to import — no valid menu item rows found.', clearSuccess: true));
+      return;
+    }
+    var menuItems = [...state.menuItems];
+    var added = 0, updated = 0, failed = 0;
+    final total = event.items.length;
+    emit(state.copyWith(importProgress: 0, clearError: true, clearSuccess: true));
+    for (var i = 0; i < total; i++) {
+      final draft = event.items[i];
+      final existing = menuItems.where((x) => x.name.toLowerCase() == draft.name.toLowerCase()).firstOrNull;
+      try {
+        if (existing != null) {
+          final row = await _repository.updateMenuItem(existing.id, draft.toInsertJson());
+          menuItems = [for (final x in menuItems) if (x.id == row.id) row else x];
+          updated++;
+        } else {
+          final row = await _repository.addMenuItem(draft);
+          menuItems = [...menuItems, row];
+          added++;
+        }
+      } catch (_) {
+        failed++;
+      }
+      emit(state.copyWith(importProgress: (i + 1) / total));
+    }
+    emit(state.copyWith(
+      menuItems: menuItems,
+      successMessage: _importSummary('menu item', added, updated, failed),
+      clearImportProgress: true,
+      clearError: true,
+    ));
+  }
+
+  String _importSummary(String noun, int added, int updated, int failed) {
+    final parts = <String>[];
+    if (added > 0) parts.add('$added added');
+    if (updated > 0) parts.add('$updated updated');
+    if (failed > 0) parts.add('$failed failed');
+    if (parts.isEmpty) return 'Import finished — no changes.';
+    return 'Imported ${noun}s: ${parts.join(', ')}.';
   }
 
   Future<void> _onLoad(LoadKitchenData event, Emitter<KitchenState> emit) async {

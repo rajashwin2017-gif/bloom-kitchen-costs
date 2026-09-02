@@ -103,3 +103,27 @@ class SellMenuItemRequested extends KitchenEvent {
 class KitchenMessageCleared extends KitchenEvent {
   const KitchenMessageCleared();
 }
+
+/// Bulk import events. Each carries domain objects already parsed from a CSV
+/// by the calling page. Rows whose `name` matches an existing record
+/// (case-insensitive) update that record; the rest are inserted.
+class ImportIngredientsRequested extends KitchenEvent {
+  final List<Ingredient> items;
+  const ImportIngredientsRequested(this.items);
+  @override
+  List<Object?> get props => [items];
+}
+
+class ImportRecipesRequested extends KitchenEvent {
+  final List<Recipe> items;
+  const ImportRecipesRequested(this.items);
+  @override
+  List<Object?> get props => [items];
+}
+
+class ImportMenuItemsRequested extends KitchenEvent {
+  final List<MenuItem> items;
+  const ImportMenuItemsRequested(this.items);
+  @override
+  List<Object?> get props => [items];
+}

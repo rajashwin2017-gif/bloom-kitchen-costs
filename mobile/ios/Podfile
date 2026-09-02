@@ -1,5 +1,16 @@
-# Uncomment this line to define a global platform for your project
-# platform :ios, '13.0'
+# Minimum iOS version. Apple requires 15.0+ for new uploads from Spring 2027
+# (App Store validation warning ITMS-90068). Keep in sync with
+# IPHONEOS_DEPLOYMENT_TARGET in Runner.xcodeproj/project.pbxproj.
+platform :ios, '15.0'
+
+# file_picker: we only pick documents (CSV import). Excluding the image/video and
+# audio pickers drops the DKImagePickerController + DKPhotoGallery pods, which
+# reference PHPhotoLibrary / MPMediaPicker APIs and would otherwise force
+# NSPhotoLibraryUsageDescription / NSAppleMusicUsageDescription purpose strings
+# (App Store validation error ITMS-90683). file_picker's podspec reads these
+# constants off the Pod namespace.
+Pod.const_set(:PICKER_MEDIA, false) unless Pod.const_defined?(:PICKER_MEDIA)
+Pod.const_set(:PICKER_AUDIO, false) unless Pod.const_defined?(:PICKER_AUDIO)
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -40,6 +51,11 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
+      # Some pods still default to iOS 11/12 — force them up to the app's floor
+      # so they don't drag MinimumOSVersion back down or emit 90068 warnings.
+      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0' if current < 15.0
+
       # permission_handler: only compile notification permission code
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [
         '$(inherited)',

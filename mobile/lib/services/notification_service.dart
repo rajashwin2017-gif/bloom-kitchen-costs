@@ -68,6 +68,37 @@ class NotificationService {
       ..addAll(currentlyLow);
   }
 
+  /// Fired once a CSV export has actually been saved or shared (not when the
+  /// user backs out of the share sheet). Gives a persistent record of the
+  /// export, mirroring the in-app snackbar.
+  Future<void> notifyExport(String label, {int rowCount = 0}) async {
+    if (!_initialized) return;
+    final body = rowCount > 0
+        ? '$rowCount $label row(s) exported to CSV.'
+        : '$label data exported to CSV.';
+    await _plugin.show(
+      'export:$label'.hashCode,
+      'Export complete',
+      body,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'export_channel',
+          'Data exports',
+          channelDescription: 'Notifies when a CSV export has been generated',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+        // Present even while the app is foregrounded — the export is
+        // triggered from inside the app, so the user is looking at it.
+        iOS: DarwinNotificationDetails(
+          presentBanner: true,
+          presentList: true,
+          presentSound: true,
+        ),
+      ),
+    );
+  }
+
   Future<void> _notify(Ingredient ingredient, AlertLevel level) async {
     dev.log('Triggering notification for ${ingredient.name} (Level: $level)', name: 'NotificationService');
     final title = level == AlertLevel.critical ? 'Critical stock: ${ingredient.name}' : 'Low stock: ${ingredient.name}';

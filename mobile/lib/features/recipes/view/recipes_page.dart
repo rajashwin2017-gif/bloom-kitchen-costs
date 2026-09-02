@@ -5,7 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/cost_engine.dart';
 import '../../../core/utils/csv_exporter.dart';
+import '../../../core/utils/csv_importer.dart';
+import '../../../core/di/injector.dart';
+import '../../../services/notification_service.dart';
+import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/badge_chip.dart';
+import '../../../core/widgets/import_progress_bar.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../data/models/cost_breakdown.dart';
@@ -23,10 +28,22 @@ class RecipesPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recipes'),
+        bottom: ImportProgressBar.maybe(context),
         actions: [
-          IconButton(icon: const Icon(Icons.ios_share), tooltip: 'Export CSV', onPressed: () => _export(context)),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              if (value == 'export') _export(context);
+              if (value == 'import') _import(context);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'export', child: ListTile(leading: Icon(Icons.ios_share), title: Text('Export CSV'))),
+              PopupMenuItem(value: 'import', child: ListTile(leading: Icon(Icons.file_download_outlined), title: Text('Import CSV'))),
+            ],
+          ),
         ],
       ),
+      floatingActionButtonLocation: AppShell.fabLocation(context),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'recipes_fab',
         onPressed: () => context.push('/recipes/new'),
@@ -39,7 +56,7 @@ class RecipesPage extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: () async => context.read<KitchenBloc>().add(const LoadKitchenData()),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 90 + AppShell.bottomContentInset(context)),
               children: [
                 Text('${state.recipes.length} recipes', style: TextStyle(color: context.tokens.mutedForeground, fontSize: 12)),
                 const SizedBox(height: 12),
@@ -57,6 +74,9 @@ class RecipesPage extends StatelessWidget {
   }
 
   Future<void> _export(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final mqSize = MediaQuery.of(context).size;
+    final shareOrigin = Rect.fromLTWH(0, 0, mqSize.width, mqSize.height / 2);
     final state = context.read<KitchenBloc>().state;
     String componentName(RecipeComponent c) {
       if (c.type == ComponentType.ingredient) {
@@ -97,7 +117,97 @@ class RecipesPage extends StatelessWidget {
         });
       }
     }
-    await exportToCSV(rows, 'recipes');
+    final outcome = await exportToCSV(rows, 'recipes', sharePositionOrigin: shareOrigin);
+    switch (outcome) {
+      case ExportOutcome.noData:
+        messenger.showSnackBar(const SnackBar(content: Text('Nothing to export yet.')));
+      case ExportOutcome.dismissed:
+        break; // user backed out of the share sheet — no confirmation
+      case ExportOutcome.completed:
+        messenger.showSnackBar(const SnackBar(content: Text('Recipes exported to CSV.')));
+        await getIt<NotificationService>().notifyExport('recipe', rowCount: state.recipes.length);
+    }
+  }
+
+  Future<void> _import(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final bloc = context.read<KitchenBloc>();
+    final state = bloc.state;
+
+    final List<Map<String, String>>? rows;
+    try {
+      rows = await pickCsvRows();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e is FormatException ? e.message : 'Could not read file: $e')));
+      return;
+    }
+    if (rows == null) return;
+
+    String pick(Map<String, String> r, List<String> keys) {
+      for (final k in keys) {
+        final v = r[k];
+        if (v != null && v.isNotEmpty) return v;
+      }
+      return '';
+    }
+
+    String? resolveId(String type, String name) {
+      final lower = name.toLowerCase();
+      if (type.toLowerCase() == 'recipe') {
+        return state.recipes.where((x) => x.name.toLowerCase() == lower).map((x) => x.id).firstOrNull;
+      }
+      return state.ingredients.where((x) => x.name.toLowerCase() == lower).map((x) => x.id).firstOrNull;
+    }
+
+    // Group rows by recipe name, preserving order.
+    final groups = <String, List<Map<String, String>>>{};
+    for (final r in rows) {
+      final name = pick(r, ['Recipe Name', 'Name', 'recipe_name']);
+      if (name.isEmpty) continue;
+      groups.putIfAbsent(name, () => []).add(r);
+    }
+
+    var unresolved = 0;
+    final parsed = <Recipe>[];
+    for (final entry in groups.entries) {
+      final first = entry.value.first;
+      final components = <RecipeComponent>[];
+      for (final r in entry.value) {
+        final compName = pick(r, ['Component Name', 'component_name']);
+        if (compName.isEmpty) continue;
+        final compType = pick(r, ['Component Type', 'component_type']);
+        final id = resolveId(compType, compName);
+        if (id == null) {
+          unresolved++;
+          continue;
+        }
+        final unitStr = pick(r, ['Component Unit', 'component_unit']);
+        components.add(RecipeComponent(
+          type: compType.toLowerCase() == 'recipe' ? ComponentType.recipe : ComponentType.ingredient,
+          id: id,
+          quantity: parseCsvNum(pick(r, ['Component Quantity', 'component_quantity'])) ?? 0,
+          usageUnit: unitStr.isEmpty ? null : UnitJson.fromString(unitStr.toLowerCase()),
+        ));
+      }
+      parsed.add(Recipe(
+        id: '',
+        name: entry.key,
+        components: components,
+        yieldQuantity: parseCsvNum(pick(first, ['Yield Quantity', 'yield_quantity'])) ?? 1,
+        yieldUnit: UnitJson.fromString(pick(first, ['Yield Unit', 'yield_unit']).toLowerCase()),
+      ));
+    }
+
+    if (parsed.isEmpty) {
+      messenger.showSnackBar(const SnackBar(content: Text('No valid rows found. Need a "Recipe Name" column.')));
+      return;
+    }
+    if (unresolved > 0) {
+      messenger.showSnackBar(SnackBar(
+        content: Text('$unresolved component row(s) skipped — name not found in ingredients/recipes.'),
+      ));
+    }
+    bloc.add(ImportRecipesRequested(parsed));
   }
 }
 

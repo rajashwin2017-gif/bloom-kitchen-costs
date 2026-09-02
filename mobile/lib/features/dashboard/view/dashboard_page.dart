@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/cost_engine.dart';
+import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/badge_chip.dart';
 import '../../../core/widgets/item_row.dart';
 import '../../../core/widgets/stat_card.dart';
@@ -91,7 +92,7 @@ class DashboardPage extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: () async => context.read<KitchenBloc>().add(const LoadKitchenData()),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + AppShell.bottomContentInset(context)),
               children: [
                 Text('Profitability overview', style: TextStyle(color: t.mutedForeground, fontSize: 13)),
                 const SizedBox(height: 16),

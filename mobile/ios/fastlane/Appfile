@@ -1,0 +1,3 @@
+app_identifier("com.potato.zenchef")
+# Apple ID / iTC team can be added if the account belongs to multiple teams.
+team_id("XWDXGKRXW3")

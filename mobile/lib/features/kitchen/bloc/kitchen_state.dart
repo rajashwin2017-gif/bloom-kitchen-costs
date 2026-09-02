@@ -9,6 +9,10 @@ class KitchenState extends Equatable {
   final String? error;
   final String? successMessage;
 
+  /// 0.0–1.0 while a CSV import is running (drives the app-bar progress bar),
+  /// `null` when no import is in progress.
+  final double? importProgress;
+
   const KitchenState({
     this.ingredients = const [],
     this.recipes = const [],
@@ -17,6 +21,7 @@ class KitchenState extends Equatable {
     this.loading = true,
     this.error,
     this.successMessage,
+    this.importProgress,
   });
 
   KitchenState copyWith({
@@ -29,6 +34,8 @@ class KitchenState extends Equatable {
     bool clearError = false,
     String? successMessage,
     bool clearSuccess = false,
+    double? importProgress,
+    bool clearImportProgress = false,
   }) {
     return KitchenState(
       ingredients: ingredients ?? this.ingredients,
@@ -38,10 +45,11 @@ class KitchenState extends Equatable {
       loading: loading ?? this.loading,
       error: clearError ? null : (error ?? this.error),
       successMessage: clearSuccess ? null : (successMessage ?? this.successMessage),
+      importProgress: clearImportProgress ? null : (importProgress ?? this.importProgress),
     );
   }
 
   @override
   List<Object?> get props =>
-      [ingredients, recipes, menuItems, stockAdjustments, loading, error, successMessage];
+      [ingredients, recipes, menuItems, stockAdjustments, loading, error, successMessage, importProgress];
 }

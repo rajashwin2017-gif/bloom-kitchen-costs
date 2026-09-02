@@ -36,6 +36,14 @@ migrate_working_dir/
 # Environment secrets
 .env
 
+# Fastlane
+/secrets/
+**/fastlane/report.xml
+**/fastlane/Preview.html
+**/fastlane/screenshots
+**/fastlane/test_output
+/vendor/bundle/
+
 # Symbolication related
 app.*.symbols
 

@@ -6,7 +6,7 @@ Copy-paste into App Store Connect. Replace bracketed placeholders before submit.
 |---|---|
 | **App name** | Zen Chef |
 | **Subtitle** (30 chars max) | Kitchen costs & stock |
-| **Bundle ID** | `com.costchef.costchef_mobile` |
+| **Bundle ID** | `com.potato.zenchef` |
 | **Primary category** | Business |
 | **Secondary category** | Food & Drink |
 | **Age rating** | 4+ (No unrestricted web, no gambling, no mature content) |
