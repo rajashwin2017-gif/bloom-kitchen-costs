@@ -26,6 +26,7 @@ export type Database = {
           unit: Database["public"]["Enums"]["ingredient_unit"]
           updated_at: string
           usable_quantity: number
+          user_id: string | null
         }
         Insert: {
           created_at?: string
@@ -38,6 +39,7 @@ export type Database = {
           unit?: Database["public"]["Enums"]["ingredient_unit"]
           updated_at?: string
           usable_quantity?: number
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -50,6 +52,7 @@ export type Database = {
           unit?: Database["public"]["Enums"]["ingredient_unit"]
           updated_at?: string
           usable_quantity?: number
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -62,6 +65,7 @@ export type Database = {
           name: string
           selling_price: number
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           category?: string
@@ -71,6 +75,7 @@ export type Database = {
           name: string
           selling_price?: number
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           category?: string
@@ -79,6 +84,31 @@ export type Database = {
           id?: string
           name?: string
           selling_price?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string
+          id: string
+          is_admin: boolean
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string
+          id: string
+          is_admin?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          id?: string
+          is_admin?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -90,6 +120,7 @@ export type Database = {
           id: string
           name: string
           updated_at: string
+          user_id: string | null
           yield_quantity: number
           yield_unit: Database["public"]["Enums"]["ingredient_unit"]
         }
@@ -99,6 +130,7 @@ export type Database = {
           id?: string
           name: string
           updated_at?: string
+          user_id?: string | null
           yield_quantity?: number
           yield_unit?: Database["public"]["Enums"]["ingredient_unit"]
         }
@@ -108,6 +140,7 @@ export type Database = {
           id?: string
           name?: string
           updated_at?: string
+          user_id?: string | null
           yield_quantity?: number
           yield_unit?: Database["public"]["Enums"]["ingredient_unit"]
         }
@@ -121,6 +154,7 @@ export type Database = {
           quantity: number
           reason: string
           type: Database["public"]["Enums"]["stock_adjustment_type"]
+          user_id: string | null
         }
         Insert: {
           created_at?: string
@@ -129,6 +163,7 @@ export type Database = {
           quantity?: number
           reason?: string
           type: Database["public"]["Enums"]["stock_adjustment_type"]
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -137,6 +172,7 @@ export type Database = {
           quantity?: number
           reason?: string
           type?: Database["public"]["Enums"]["stock_adjustment_type"]
+          user_id?: string | null
         }
         Relationships: [
           {
