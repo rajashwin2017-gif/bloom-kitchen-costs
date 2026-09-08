@@ -8,6 +8,11 @@ export interface AuthState {
   loading: boolean;
 }
 
+export const ALLOWED_EMAIL = 'rajashwin2017@gmail.com';
+
+const isAllowedUser = (candidate: User | null) =>
+  candidate?.email?.toLowerCase() === ALLOWED_EMAIL;
+
 export function useAuth() {
   const [user, setUser]       = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -22,10 +27,19 @@ export function useAuth() {
     setIsAdmin((data as any)?.is_admin === true);
   };
 
+  const acceptUser = (candidate: User | null) => {
+    if (!isAllowedUser(candidate)) {
+      setUser(null);
+      setIsAdmin(false);
+      return null;
+    }
+    setUser(candidate);
+    return candidate;
+  };
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      const u = data.session?.user ?? null;
-      setUser(u);
+    supabase.auth.getUser().then(({ data }) => {
+      const u = acceptUser(data.user);
       if (u) {
         fetchAdminFlag(u.id).finally(() => setLoading(false));
       } else {
@@ -34,8 +48,7 @@ export function useAuth() {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      const u = session?.user ?? null;
-      setUser(u);
+      const u = acceptUser(session?.user ?? null);
       if (u) {
         fetchAdminFlag(u.id);
       } else {
@@ -46,8 +59,15 @@ export function useAuth() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signIn = (email: string, password: string) =>
-    supabase.auth.signInWithPassword({ email, password });
+  const signIn = (email: string, password: string) => {
+    if (email.trim().toLowerCase() !== ALLOWED_EMAIL) {
+      return Promise.resolve({
+        data: { user: null, session: null },
+        error: { message: 'This account is not authorised to access Zen Chef.' } as never,
+      });
+    }
+    return supabase.auth.signInWithPassword({ email, password });
+  };
 
   const signOut = async () => {
     await supabase.auth.signOut();

@@ -49,7 +49,7 @@ export default function AdminPage() {
   const loadData = async () => {
     setDataLoading(true);
     setError('');
-    const { data, error: rpcErr } = await supabase.rpc('get_admin_user_stats' as any);
+    const { data, error: rpcErr } = await supabase.rpc('get_admin_user_stats' as never);
     if (rpcErr) {
       setError(rpcErr.message);
     } else {
