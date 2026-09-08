@@ -75,13 +75,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Load all data on mount
   useEffect(() => {
     const load = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setUserId(session?.user?.id ?? null);
+      const { data: { user } } = await supabase.auth.getUser();
+      const currentUserId = user?.id ?? null;
+      setUserId(currentUserId);
+      if (!currentUserId) {
+        setLoading(false);
+        return;
+      }
       const [ingRes, recRes, miRes, saRes] = await Promise.all([
-        supabase.from('ingredients').select('*'),
-        supabase.from('recipes').select('*'),
-        supabase.from('menu_items').select('*'),
-        supabase.from('stock_adjustments').select('*').order('created_at', { ascending: false }),
+        supabase.from('ingredients').select('*').eq('user_id', currentUserId),
+        supabase.from('recipes').select('*').eq('user_id', currentUserId),
+        supabase.from('menu_items').select('*').eq('user_id', currentUserId),
+        supabase.from('stock_adjustments').select('*').eq('user_id', currentUserId).order('created_at', { ascending: false }),
       ]);
       if (ingRes.data) setIngredients(ingRes.data.map(mapIngredient));
       if (recRes.data) setRecipes(recRes.data.map(mapRecipe));

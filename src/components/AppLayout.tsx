@@ -40,7 +40,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const handleDeleteAccount = async () => {
     try {
-      const { error } = await supabase.rpc('delete_own_account' as any);
+      const { error } = await supabase.rpc('delete_own_account' as never);
       if (error) throw error;
       await signOut();
       navigate('/login');
